@@ -1,0 +1,101 @@
+\usepackage{scrhack}
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\setotherlanguage{spanish}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\setlength{\emergencystretch}{1.8em}
+\usepackage{amsmath, amsthm, amssymb}
+\newcommand{\mli}[1]{\mathrm{#1}}
+\newcommand{\NA}{\mathrm{NA}}
+\newcommand{\SNR}{\mathrm{SNR}}
+\newcommand{\QE}{\mathrm{QE}}
+\newcommand{\FOV}{\mathrm{FOV}}
+\newcommand{\FWHM}{\mathrm{FWHM}}
+\newcommand{\RMS}{\mathrm{RMS}}
+%%%%%%%%%%%% DATA %%%%%%%%%%%%%%%
+\title{
+	{Correlative AFM-TIRF microscopy for the study of biological macromolecules}\\
+	{\large CNB-CSIC}\\
+	{\large Autonomous University of Madrid}
+}
+\author{Mikel Marín Baquero}
+\date{2024}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%% FIGURAS %%%%%%%%%%
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{floatrow}
+\usepackage[section,below]{placeins}
+\graphicspath{{./}{figures/}}
+
+% Allow figures and tables to place naturally inline without queue jamming
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{siunitx}
+\sisetup{
+	range-phrase = \text{--},
+	range-units=single,
+	product-units=power,
+	uncertainty-mode = separate,
+	separate-uncertainty-units = single
+}
+\DeclareSIUnit\angstrom{\text{\AA}}
+\DeclareSIUnit\bp{bp}
+\DeclareSIUnit\Da{Da}
+\DeclareSIUnit\pixel{px}
+\DeclareSIUnit\px{px}
+\DeclareSIUnit\molar{\mole\per\cubic\deci\metre}
+\DeclareSIUnit\Molar{M}
+\DeclareSIUnit\uM{\micro\Molar}
+
+\usepackage[version=4]{mhchem}
+%%%%%%%%%%%% ESTILO %%%%%%%%%%%%%
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcommand{\ra}[1]{\renewcommand{\arraystretch}{#1}}
+\usepackage{adjustbox}
+\usepackage[automark,headsepline]{scrlayer-scrpage}
+\addtokomafont{disposition}{\rmfamily}
+
+\DeclareTOCStyleEntries[
+	pagenumberwidth=2.4em,
+	raggedentrytext=true
+]{tocline}{part,chapter,section,subsection,subsubsection,figure,table}
+
+%%%%%%%%%%%%%% REFERENCIAS %%%%%%%%%%%%%%%%%
+\usepackage[hyphens]{url}
+\usepackage[
+backend=biber,
+url=false,
+eprint=false,
+isbn=false,
+sorting=none,
+maxcitenames=1,
+citestyle=numeric-comp,
+citetracker=true
+]{biblatex}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\setcounter{biburlnumpenalty}{7000}
+\appto{\bibsetup}{\emergencystretch=3em\sloppy}
+\addbibresource{bibliography/references.bib}
+\AtEveryBibitem{\clearfield{language}\clearlist{language}}
+
+\usepackage[
+	hidelinks,
+	pdftitle={Correlative AFM-TIRF microscopy for the study of biological macromolecules},
+	pdfauthor={Mikel Marín Baquero}
+]{hyperref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{config/acronyms}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

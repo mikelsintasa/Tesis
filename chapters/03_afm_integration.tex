@@ -1,0 +1,272 @@
+\chapter{Integration of a decoupled-\texorpdfstring{$Z$}{Z} AM-AFM onto the TIRF platform} \label{ch:afm}
+
+\section{Introduction}
+
+Coupling an \gls{afm} atop the custom open-top objective-type \gls{tirf} microscope constructed in Chapter~\ref{ch:tirf} requires reconciling sub-angstrom scanning probe stability with unobstructed bottom-side access by an oil-immersion $100\times$/$1.49$ \gls{na} objective. Standard standalone biological \glspl{afm} position a closed piezoelectric tube directly beneath the sample, precluding inverted high-\gls{na} optical collection, whereas integrating a scanning probe onto an open-aperture nanopositioner suspended over a thin glass coverslip lowers structural eigenfrequencies and creates direct paths for acoustic, electrical, and liquid-coupling vibrations~\cite{afmconfocalsetup, afmandstorm}.
+
+In this chapter, Section~\ref{ch:afm_prin} outlines the dynamic \gls{amafm} equation of motion and closed-loop feedback bandwidth constraints governing high-resolution macromolecular imaging. Section~\ref{ch:afmdesign} details the open-aperture stage scanner, decoupled tip-holder $Z$-actuation, iteratively damped tripod head, microcantilever selection, and SERVOTEC \gls{fpga} electronics. Section~\ref{ch:afmperfor} presents vibrational noise measurements, optically guided cantilever alignment, and single-molecule \gls{dsdna} benchmarks in air and physiological buffer. Finally, Section~\ref{ch:afmtirfcorr} establishes chiral coordinate registration and correlative \gls{afm}--\gls{tirf} imaging on sub-diffraction \qty{100}{\nm} microspheres, followed by a brief discussion linking to Chapter~\ref{ch:correlation}.
+
+\section{Dynamic AFM and feedback constraints} \label{ch:afm_prin}
+
+In \gls{afm}~\cite{binnig}, a microfabricated tip ($R_{\mathrm{tip}} \lesssim \qty{10}{\nm}$) on a flexible cantilever senses short- and long-range surface forces directly in ambient air or aqueous buffer, producing a 3D topography shaped by tip--sample dilation (convolution)~\cite{villarubia}. Cantilever motion is commonly monitored via \gls{obd} on a position-sensitive \gls{qpd}~\cite{interferometry, interferometry2, piezoresistivity}.
+
+In \emph{static contact mode}, the tip remains in continuous repulsive contact while a feedback loop maintains constant cantilever deflection (normal force $F_N = k\,\Delta z_c$)~\cite{AFMbookintro, PID2}. Because continuous dragging generates large lateral shear forces that displace or tear weakly adsorbed biomacromolecules, high-load contact mode is unsuitable for fragile single molecules and is restricted in this thesis to controlled surface nanolithography (Section~\ref{ch:afmtirfcorr}).
+
+To suppress lateral shear in biological imaging, all macromolecular topographies in this work were acquired in \gls{amafm} (tapping mode)~\cite{tapping, tappingpaper, tapping2, GARCIA2002197, An2020}, where the cantilever is excited acoustically by a miniature piezoelectric actuator under the chip~\cite{vibrtip3} near its fundamental flexural resonance $\omega_0$. Compared with \gls{fmafm}~\cite{vibrtip2}, which relies on ultra-high vacuum quality factors and dual phase-locked loops, single-loop \gls{amafm} operates reliably in viscous physiological buffers. Modeling the fundamental mode as a damped harmonic oscillator of effective mass $m$, spring constant $k = m\omega_0^2$, and quality factor $Q$, vertical tip motion $z(t)$ under driving force amplitude $F_0$ and nonlinear tip--sample force $F_{\mathrm{ts}}(z, \dot{z})$ obeys~\cite{GARCIA2002197}:
+\begin{equation}
+	m\ddot{z} + \frac{m\omega_0}{Q}\dot{z} + kz = F_{\mathrm{ts}}(z, \dot{z}) + F_0 \cos(\omega t).
+	\label{eq:amafm_eom}
+\end{equation}
+In ambient air, overcoming condensed capillary adhesion requires stiff cantilevers ($k \approx \qtyrange{25}{45}{\N/\m}$, $f_0 \approx \qty{300}{\kHz}$, $Q \sim \numrange{300}{500}$, free amplitude $A_0 \approx \qtyrange{2}{20}{\nm}$), whereas elimination of capillary menisci under aqueous immersion permits soft cantilevers ($k \approx \qtyrange{0.1}{0.5}{\N/\m}$, $Q \sim \numrange{2}{40}$) operated at sub-nanometer amplitudes ($A_0 < \qty{1}{\nm}$)~\cite{GARCIA2002197, tipselec}. When scanning downward across tall features, amplitude recovery lags with characteristic ring-up time $\tau_{\mathrm{ring}} \approx 2Q / \omega_0$, creating trailing \emph{parachuting} artifacts~\cite{tipselec}.
+
+To track surface topography at constant amplitude setpoint $w = A_{\mathrm{sp}}$ without amplifying high-frequency photodiode noise via differentiation, \gls{afm} controllers apply a closed-loop \gls{pi} control law~\cite{AFMbookelec, PID, PID2}:
+\begin{equation}
+	y(t) = K_{\mathrm{P}}\,[w - x(t)] + K_{\mathrm{I}} \int_{0}^{t} [w - x(\tau)]\,\mathrm{d}\tau,
+	\label{eq:pi_controller}
+\end{equation}
+combining proportional gain $K_{\mathrm{P}}$ (for fast transient tracking) with integral gain $K_{\mathrm{I}}$ (to eliminate steady-state tilt and step errors). Crucially, maximum stable \gls{pi} gains—and therefore scan bandwidth in viscous media—are capped by the lowest mechanical resonance frequency of the vertical $Z$-actuation assembly.
+
+\section{Design of the TIRF-adapted AFM} \label{ch:afmdesign}
+
+Constructing a single-molecule \gls{amafm} compatible with simultaneous bottom-side access by a high-\gls{na} oil-immersion \gls{tirf} objective demanded a custom open-axis mechanical architecture. Adapting and refining a prototype architecture originally developed by Dr.~Pablo Ares in the group of Prof.~Julio Gómez-Herrero (\gls{uam}), we engineered four core subsystems: (i) an open-aperture XYZ piezoelectric nanopositioning stage with optional decoupled $Z$-actuation; (ii) a remotely alignable \gls{afm} head and dual air/liquid tip holders; (iii) environment-matched microcantilevers; and (iv) a low-noise digital \gls{fpga} control unit.
+
+\subsection{Open-aperture stage scanner and decoupled Z-actuation} \label{ch:stage}
+
+Raster scanning and sub-angstrom vertical positioning in \gls{afm} rely on the converse piezoelectric effect: non-centrosymmetric crystals (such as quartz) and ferroelectric ceramics, most commonly \gls{pzt} (\ce{Pb[Zr_xTi_{1-x}]O3}), undergo reproducible sub-nanometer mechanical strain proportional to an applied electric field.
+
+In conventional standalone \glspl{afm}, sample-scanning designs mount the specimen atop a solid cylindrical piezoelectric tube placed directly beneath the sample~\cite{tubepiezo, tubepiezo2}, whereas tip-scanning designs translate the cantilever and \gls{obd} optics together over a stationary sample~\cite{tipscan, piezochoice}. A solid piezo tube beneath the sample is physically incompatible with an inverted optical objective, while moving the entire \gls{obd} head introduces mechanical complexity and parasitic tracking errors. We therefore adopted a sample-scanning geometry built around a commercial flexure-guided, closed-loop XYZ piezoelectric nanopositioning stage featuring a large central clear aperture (P-733.3 XYZ Piezo Nanopositioner, Physik Instrumente; Figure~\ref{fig:piezo_scan}), allowing the $100\times$/$1.49$ \gls{na} objective to approach the underside of the coverslip unhindered.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.62\linewidth]{figures/ch3_afm/Piezo_scanner}
+	\caption[Central-aperture XYZ piezoelectric nanopositioning stage]{Flexure-guided P-733.3 XYZ piezoelectric nanopositioner installed on the inverted optical breadboard. Its open central aperture provides unobstructed optical and mechanical access for the oil-immersion TIRF objective from below while scanning the sample holder from above.}
+	\label{fig:piezo_scan}
+\end{figure}
+
+A well-known limitation of monolithic multi-axis XYZ nanopositioners carrying relatively heavy sample holders is mechanical cross-coupling and low $Z$-axis resonance frequency ($\sim$\qty{1}{\kHz}), which restricts closed-loop \gls{pi} feedback bandwidth and induces artifacts during demanding liquid imaging~\cite{piezochoice, scanspeed}. To overcome this bottleneck, we engineered an optional \emph{decoupled $Z$-actuation} architecture~\cite{Zpiezo, Zpiezo2}: high-frequency topographic feedback corrections ($Z_{\mathrm{fast}}$) are routed directly to the miniature, high-resonance piezoelectric element located immediately beneath the cantilever chip inside the tip holder, while the main P-733.3 stage executes lateral $XY$ raster scanning alongside slow baseline offset and planar tilt compensation ($Z_{\mathrm{slow}}$). Retaining tilt compensation on the main stage is essential because even a modest \ang{2} substrate tilt across a \qty{1}{\um} scan entails a \qty{35}{\nm} vertical excursion (and \qty{350}{\nm} across \qty{10}{\um}), which would otherwise saturate the compact stroke of the miniature tip-holder piezo.
+
+\subsection{AFM head, tip holders, and coarse-approach damping} \label{ch:head}
+
+The removable \gls{afm} head fulfills two primary mechanical roles: (i) housing the tip holder and the remotely actuated \gls{obd} optical readout train; and (ii) executing micron-scale coarse approach and planar tilt leveling relative to the sample.
+
+Custom air and liquid tip holders (Figure~\ref{fig:avioncito}) clamp the cantilever chip directly atop a miniature piezoelectric plate wired with independent dual-pole piezo electrodes and a separate electrically isolated bias line: one piezo pole receives the high-frequency sinusoidal drive voltage for \gls{amafm} acoustic excitation, the opposite pole (\texttt{HV8/GND}) accepts the fast feedback control voltage whenever decoupled $Z$-actuation is enabled, and an independent contact allows applying an optional tip bias to the cantilever. For aqueous imaging, a dedicated liquid-cell tip holder incorporates a recessed slanted optical glass window that immerses cleanly into the buffer droplet, replacing the curved, fluctuating air--water meniscus with a rigid planar optical interface for the \gls{obd} laser beam.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.72\linewidth]{figures/ch3_afm/Esquema_avioncito}
+	\caption[Electrical and mechanical schematic of the dual-pole AFM tip holder]{Schematic of the custom air tip holder detailing its electrical connections. Independent electrodes on opposite poles of the miniature piezoelectric actuator enable simultaneous acoustic tapping excitation and high-bandwidth decoupled $Z$-feedback actuation.}
+	\label{fig:avioncito}
+\end{figure}
+
+Cantilever deflection is tracked via \gls{obd} using a fiber-coupled, linearly polarized \qty{662}{\nm} diode laser (Schäfter+Kirchhoff) entering the rear of the \gls{afm} head. After collimation, a non-polarizing 50:50 beam-splitter cube (Thorlabs BS037) directs the beam downward onto the cantilever back and routes the reflected beam onto a \gls{qpd}. Both the focused laser spot on the cantilever and the centering of the reflected beam on the \gls{qpd} are aligned remotely from outside the acoustic hood via two orthogonal pairs of non-magnetic piezoelectric walking-drive linear motors (Piezo LEGS\textregistered, PiezoMotor\textregistered~\cite{piezolegs}).
+
+Coarse vertical approach and two-axis tilt leveling of the \gls{afm} head are provided by a kinematic three-leg tripod mount. Precise planar leveling is important in scanning probe design to avoid asymmetric tip wear and lateral projection artifacts~\cite{tilteffect, AFMbookdesign}. In our initial prototype (Figure~\ref{fig:afmheadchange}\textsc{a}), all three kinematic legs were driven by long-stroke Piezo LEGS\textregistered\ actuators to enable fully motorized remote leveling and approach. Diagnostic scans, however, revealed parasitic mechanical resonances transmitted through the protruding ceramic drive rods of the three linear motors. Replacing two of the lateral motor legs with high-stiffness manual precision micrometer screws (Mitutoyo) for pre-leveling (Figure~\ref{fig:afmheadchange}\textsc{b}) and trimming the drive rod of the remaining motorized approach leg strictly to its active working stroke (Figure~\ref{fig:afmheadchange}\textsc{c}) eliminated structural cantilevers on the head and substantially reduced vibrational noise in topographic images.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch3_afm/AFM_head_change}
+	\caption[Iterative mechanical optimization of the AFM head coarse-approach legs]{Iterative structural refinement of the AFM head kinematic supports to suppress vibrational resonances: \textbf{A.} Initial configuration equipped with three motorized Piezo LEGS actuators for fully remote tilt and coarse approach. \textbf{B.} Hybrid configuration replacing two lateral piezo legs with rigid Mitutoyo micrometer screws to eliminate multi-rail mechanical chatter. \textbf{C.} Final damped configuration in which the remaining motorized fine-approach rod was shortened to its active travel range, suppressing parasitic structural resonances.}
+	\label{fig:afmheadchange}
+\end{figure}
+
+\subsection{Selection of microcantilevers for air and liquid operation} \label{ch:tips}
+
+Because tip geometry and cantilever mechanics govern both spatial resolution (via tip dilation) and peak tip--sample forces, probe selection must be tailored carefully to the imaging medium~\cite{tipselec}.
+
+For \gls{amafm} imaging in ambient air at conventional line rates (\qtyrange{1}{2}{\Hz}), cantilevers with spring constants of $k \approx \qtyrange{25}{45}{\N/\m}$ and resonance frequencies around $f_0 \approx \qty{300}{\kHz}$ provide sufficient restoring stiffness to prevent capillary snap-in while maintaining gentle intermittent tapping (whereas ultra-fast air scanning requires stiffer $\sim$\qty{85}{\N/\m}, $\sim$\qty{1.5}{\MHz} probes)~\cite{tappingpaper, tipselec}. Throughout our air measurements, we employed monolithic silicon Nanosensors\texttrademark\ \textbf{P}oint\textbf{P}robe\textregistered\ \textbf{P}lus \textbf{N}on-\textbf{C}ontact / Tapping Mode -- \textbf{H}igh Resonance Frequency (PPP-NCH) probes~\cite{pppnch}, featuring a nominal spring constant of \qty{42}{\N/\m}, resonance frequency of \qty{330}{\kHz}, and tip apex radius $R_{\mathrm{tip}} < \qty{7}{\nm}$ (Table~\ref{tab:pppnch}).
+
+\begin{table}[!htbp]
+	\centering
+	\small
+	\ra{1.25}
+	\setlength{\tabcolsep}{6pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}lcc@{}}
+			\toprule
+			\textbf{Property} & \textbf{Nominal value} & \textbf{Specified range} \\
+			\midrule
+			Resonance frequency in air [\unit{\kHz}] & \num{330} & \numrange{204}{497} \\
+			Force constant $k$ [\unit{\N/\m}] & \num{42} & \numrange{10}{130} \\
+			Length [\unit{\um}] & \num{125} & \numrange{115}{135} \\
+			Mean width [\unit{\um}] & \num{30} & \numrange{22.5}{37.5} \\
+			Thickness [\unit{\um}] & \num{4.0} & \numrange{3.0}{5.0} \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Mechanical and geometric specifications of PPP-NCH cantilevers]{Nominal values and manufacturer tolerance ranges for Nanosensors PPP-NCH silicon cantilevers used in ambient-air AM-AFM~\cite{pppnch}.}
+	\label{tab:pppnch}
+\end{table}
+
+Under aqueous immersion, absence of capillary adhesion permits a $>100$-fold reduction in cantilever stiffness, minimizing compressive deformation of hydrated biomolecules. For all liquid \gls{amafm} experiments, we selected Nanosensors uniqprobe\texttrademark\ (\textbf{q}uality \textbf{p}robe for \textbf{Bio}logy in dynamic \textbf{AC} mode, qp-BioAC) chips~\cite{qp}. Each chip integrates three ultra-thin ($\qty{0.40}{\um} = \qty{400}{\nm}$ thickness) rectangular quartz-like cantilevers (CB1, CB2, and CB3; Table~\ref{tab:qp}) with $R_{\mathrm{tip}} < \qty{10}{\nm}$ and a partial dorsal gold reflex coating that enhances \gls{obd} reflectivity while minimizing bimetallic thermal drift in buffer. We routinely operated the shortest cantilever, CB1 ($k = \qty{0.3}{\N/\m}$, nominal air resonance \qty{90}{\kHz}, dropping to $\sim$\qty{30}{\kHz} in water due to hydrodynamic added mass).
+
+\begin{table}[!htbp]
+	\centering
+	\footnotesize
+	\ra{1.25}
+	\setlength{\tabcolsep}{3.5pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}lcccccc@{}}
+			\toprule
+			\textbf{Property} & \multicolumn{3}{c}{\textbf{Nominal value}} & \multicolumn{3}{c}{\textbf{Specified range}} \\
+			\cmidrule(rl){2-4} \cmidrule(l){5-7}
+			& \textbf{CB1} & \textbf{CB2} & \textbf{CB3} & \textbf{CB1} & \textbf{CB2} & \textbf{CB3} \\
+			\midrule
+			Air resonance [\unit{\kHz}] & \num{90} & \num{50} & \num{30} & \numrange{65}{115} & \numrange{35}{65} & \numrange{24}{36} \\
+			Force constant $k$ [\unit{\N/\m}] & \num{0.30} & \num{0.10} & \num{0.06} & \numrange{0.15}{0.55} & \numrange{0.06}{0.18} & \numrange{0.03}{0.09} \\
+			Length [\unit{\um}] & \num{40} & \num{60} & \num{80} & \numrange{35}{45} & \numrange{55}{65} & \numrange{75}{85} \\
+			Mean width [\unit{\um}] & \num{20} & \num{25} & \num{30} & \numrange{18}{22} & \numrange{23}{27} & \numrange{28}{32} \\
+			Thickness [\unit{\um}] & \num{0.40} & \num{0.40} & \num{0.40} & \numrange{0.37}{0.43} & \numrange{0.37}{0.43} & \numrange{0.37}{0.43} \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Mechanical and geometric specifications of qp-BioAC cantilevers]{Nominal values and specified tolerance ranges for the three cantilevers (CB1, CB2, and CB3) on Nanosensors qp-BioAC chips used for liquid AM-AFM~\cite{qp}.}
+	\label{tab:qp}
+\end{table}
+
+\subsection{Digital electronics and control architecture} \label{ch:electronics}
+
+Real-time signal demodulation, \gls{pi} feedback execution, and synchronized raster waveform generation are managed by the \gls{afm} control electronics~\cite{AFMbookelec}. Differential photocurrents from the \gls{qpd} are converted to voltages by low-noise transimpedance preamplifiers and digitized by an \gls{adc}. Inside a high-speed digital processor (\gls{dsp} or \gls{fpga}), lock-in demodulation extracts instantaneous oscillation amplitude and phase, computes the \gls{pi} control correction relative to the setpoint (Equation~\ref{eq:pi_controller}), outputs analog drive voltages via \glspl{dac} to high-voltage piezo amplifiers, and streams calibrated $(X,Y,Z)$ channels to the host acquisition computer.
+
+Our setup utilizes a custom SERVOTEC digital control unit developed in the laboratory of Prof.~Julio Gómez-Herrero (\gls{uam}), built around a deterministic \gls{fpga} core with the following hardware I/O architecture:
+\begin{itemize}
+	\setlength{\parskip}{0pt}
+	\item $16$ general-purpose analog input channels: $16$-bit \gls{adc}, $500\text{ kSPS}$, \gls{dc}-coupled, $\pm$\qty{10}{\V} full-scale range.
+	\item $12$ general-purpose analog output channels: $16$-bit \gls{dac}, $1\text{ MSPS}$, \gls{dc}-coupled, $\pm$\qty{10}{\V} full-scale range.
+	\item $4$ ultra-stable analog output channels optimized for low-frequency drift suppression.
+	\item $2$ high-speed RF input channels: $16$-bit \gls{adc}, $105\text{ MSPS}$, \gls{ac}-coupled, $\pm$\qty{10}{\V} (for direct digital lock-in demodulation of cantilever oscillation).
+	\item $2$ high-speed RF output channels: $16$-bit \gls{dac}, $200\text{ MSPS}$, \gls{ac}-coupled, $\pm$\qty{10}{\V} (for low-phase-noise sinusoidal cantilever excitation).
+\end{itemize}
+
+Across a \qty{20}{\V} ($\pm$\qty{10}{\V}) span, $16$-bit digitization ($2^{16} = \num{65536}$ discrete levels) provides an input voltage quantization step of $\Delta V_{\mathrm{ADC}} = \qty{20}{\V}/\num{65536}$ (\qty{305.2}{\uV}), comfortably below the thermal-electronic noise floor of the \gls{qpd}. On the actuation side, with our calibrated vertical sensitivity and a $Z$-amplifier gain factor of $2$, each least-significant-bit step of the $16$-bit \gls{dac} corresponds to a vertical piezo increment of $\Delta z_{\mathrm{DAC}} = \qty{7.8}{\pico\meter}$ (\qty{0.078}{\angstrom}), providing sub-atomic vertical discretization more than sufficient for biomolecular topography.
+
+An auxiliary high-voltage and motor-driver unit interfaces alongside SERVOTEC to power the four Piezo LEGS\textregistered\ alignment motors, the motorized coarse-approach leg, and the dual-pole high-voltage drive lines routed to the tip-holder piezoelectric actuator.
+
+\section{Experimental validation and AFM performance} \label{ch:afmperfor}
+
+Following mechanical and electronic assembly, we systematically characterized the vibrational noise spectrum of the hybrid microscope, validated optically assisted cantilever alignment, and benchmarked single-molecule \gls{amafm} imaging on linear \gls{dsdna} molecules across rigid metallic supports, optically transparent mica--coverslip substrates, and aqueous buffer environments.
+
+\subsection{Data acquisition and standardized topographic processing} \label{ch:imageprocess}
+
+All \gls{afm} scans, \gls{fz} calibration curves, and post-acquisition analyses were performed using WSxM software~\cite{wsxm}. To ensure quantitative comparability, a uniform processing pipeline was applied to all raw topographies: first, global planar subtraction removed macroscopic sample-to-tip tilt; second, the line-by-line \emph{Flatten Plus} algorithm~\cite{flatten} compensated residual piezoelectric bow, thermal drift, and low-frequency $1/f$ baseline offsets while excluding elevated biomolecular features from the background fit.
+
+\subsection{Vibrational noise spectrum and passive/electrical isolation}
+
+Achieving sub-angstrom vertical noise over an open-aperture inverted microscope requires careful suppression of building, acoustic, electrical, and electromechanical vibrations. Passive low-frequency isolation is provided by floating the entire optical breadboard on a pneumatic vibration-isolation table (Newport). Polymeric viscoelastic damping shims were inserted at the mechanical joints supporting the elevated sample platform, and all electrical cables and liquid-cooling lines entering the enclosure were strain-relieved and clamped to the floating tabletop to damp mechanical transmission of external vibrations, while proper electrical routing and grounding minimized \qty{50}{\Hz} mains electromagnetic pickup.
+
+Within the nanopositioner itself, driving lateral $X,Y$ triangular scan waveforms at line frequencies exceeding $\sim$\qty{1}{\percent} of the stage's lowest mechanical eigenfrequency can excite higher harmonics that cross-couple into vertical $Z$ motion~\cite{piezochoice}. Because loading the P-733.3 stage with the sample holder lowers its native $\sim$\qty{1}{\kHz} $Z$-resonance, \qty{1}{\ohm} series damping resistors were soldered inline with the $X$ and $Y$ piezo drive leads to damp transient current spikes and high-frequency oscillations from the drive stage (rather than serving as a low-pass RC filter near \qty{1}{\kHz}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.62\linewidth]{figures/ch3_afm/ruidos_julio}
+	\caption[Vibrational noise amplitude spectrum of the main XYZ nanopositioner]{Vertical vibrational noise spectrum measured on the P-733.3 nanopositioner in ambient air by acquiring a \qtyproduct{1 x 1}{\um} contact-mode scan with a $k = \qty{3}{\N/\m}$ cantilever on freshly cleaved mica with the feedback loop disabled. Prominent resonances near \qtyrange{1.0}{1.3}{\kHz} reflect the loaded mechanical eigenmodes of the open-aperture XYZ stage.}
+	\label{fig:ruidos}
+\end{figure}
+
+To map the residual mechanical transfer function directly at the tip--sample junction, a soft silicon cantilever ($k = \qty{3}{\N/\m}$) was brought into static contact with freshly cleaved mica, the \gls{pi} feedback loop was switched off so the cantilever acted as a passive displacement transducer, and a \qtyproduct{1 x 1}{\um} scan was recorded and Fourier-transformed into a single-sided amplitude spectrum (Figure~\ref{fig:ruidos}). The spectrum shows low noise at low frequencies and exhibits its main mechanical resonance cluster around $\sim$\qtyrange{1.0}{1.3}{\kHz}, corresponding to the loaded structural eigenmode of the central-aperture P-733.3 stage. While harmless at $1\text{--}\qty{2}{\Hz}$ air scan rates, this $\sim$\qty{1.2}{\kHz} ceiling limits maximum \gls{pi} gains when $Z$-feedback runs through the main stage, motivating our decoupled tip-holder $Z$-actuator for liquid imaging.
+
+\subsection{Optically assisted OBD laser alignment}
+
+In conventional standalone \glspl{afm} lacking dedicated top-view optics, focusing the \gls{obd} laser onto a \qty{20}{\um}-wide microcantilever requires searching blindly for Fraunhofer diffraction fringes cast by the cantilever edges. Whereas modern commercial instruments integrate dedicated overhead viewing cameras~\cite{tippos, nanov, nanoultra, cypher, parksystems}, our combined setup uses its bottom-mounted $100\times$ objective and wide-field \gls{cmos} camera (\qtyproduct{126.94 x 101.55}{\um} \gls{fov}) to image the cantilever directly through the transparent substrate from below, enabling rapid remote placement of the \qty{662}{\nm} \gls{obd} spot onto the CB1 or PPP-NCH tip apex via the Piezo LEGS\textregistered\ actuators (Figure~\ref{fig:tip_position}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch3_afm/Tip_positioning}
+	\caption[Optically guided remote positioning of the OBD laser onto a qp-BioAC cantilever]{Bottom-view transmitted bright-field CMOS micrographs illustrating remote optical alignment of the OBD laser: \textbf{A.} Individual qp-BioAC cantilever (CB1) visualized across the CMOS field of view. \textbf{B.} Remote steering of the \qty{662}{\nm} OBD laser spot precisely onto the shortest cantilever (CB1, $L = \qty{40}{\um}$) via the head's Piezo LEGS actuators.}
+	\label{fig:tip_position}
+\end{figure}
+
+\subsection{Topographic benchmarking on dsDNA molecules in ambient air} \label{ch:air}
+
+To evaluate topographic resolution and quantify any mechanical penalty introduced by spanning a thin $\#0$ glass coverslip over an open aperture, we imaged short \qty{200}{\bp} linear \gls{dsdna} fragments ($\sim$\qty{68}{\nm} contour length) in air first on a rigid solid metallic backing plate and subsequently on the optically transparent mica-on-coverslip holder required for correlative \gls{tirf}.
+
+\subsubsection{Benchmarking on a rigid metallic backing support}
+
+For baseline benchmarking, a solid metallic insert was fitted over the central hole of the sample holder (described in Section~\ref{ch:surface}) and a disc of V-1 muscovite mica was bonded onto it with double-sided \gls{sem} carbon tape. A \qty{20}{\uL} aliquot of \qty{4}{\nano\Molar} \qty{200}{\bp} \gls{dsdna} in adsorption buffer (\qty{25}{\milli\Molar} \gls{tris}-\ce{HCl}, pH \num{7.5}, supplemented with \qty{10}{\milli\Molar} \ce{MgCl2} so divalent \ce{Mg^{2+}} cations bridge negatively charged mica silanol sites and the polyanionic \gls{dna} phosphate backbone) was incubated on freshly cleaved mica for \qty{1}{\min}, rinsed thoroughly with \qty{3}{\mL} of Milli-Q water, and blown dry under a gentle $\ce{N2}$ stream.
+
+A PPP-NCH cantilever was tuned near its flexural resonance at $f = \qty{280}{\kHz}$ (measured quality factor $Q = \num{463.5}$). Recording an approach--retract \gls{fz} deflection curve against the rigid mica surface (Figure~\ref{fig:dna_aire}\textsc{b}) yielded an \gls{invols} of $S = \qty{62}{\nm/\V}$. Accounting for photodiode preamplifier gain and amplitude setpoint, this sensitivity corresponded to a free oscillation amplitude of $A_0 \approx \qty{15.8}{\nm}$. Note that while the nominal elastic restoring force scale of the flexing beam reaches $k A_0 \approx \qty{632}{\nano\N}$ (evaluated with $k \approx \qty{40}{\N/\m}$, compared to the \qty{42}{\N/\m} nominal datasheet value in Table~\ref{tab:pppnch}), the cycle-averaged tip--sample interaction force in the conservative limit at resonance ($\langle F_{\mathrm{ts}}\rangle \sim \frac{k}{2Q}\sqrt{A_0^2 - A_{\mathrm{sp}}^2}$) stays below $\sim$\qty{1}{\nano\N}. Although the instantaneous peak repulsive force during brief intermittent contact is larger (typically a few nanonewtons in air for $k \approx \qty{40}{\N/\m}$), it remains well below $k A_0$ and avoids the destructive lateral shear forces of contact mode.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch3_afm/DNA_aire}
+	\caption[Air AM-AFM validation of 200 bp dsDNA on a rigid metal-backed mica support]{\textbf{A.} \qtyproduct{1 x 1}{\um} ($\numproduct{512 x 512}\,\unit{\px}$) AM-AFM topographic image of \qty{200}{\bp} dsDNA molecules adsorbed via $\ce{Mg^{2+}}$ onto mica supported by a rigid metallic plate. \textbf{B.} Approach--retract FZ curve recorded with the PPP-NCH probe, yielding an inverse optical lever sensitivity of $S = \qty{62}{\nm/\V}$. \textbf{C.} Height distribution histogram of a \qtyproduct{0 x 0}{\nm} static noise scan, demonstrating an instrumental noise floor of $\RMS \approx \qty{1.0}{\angstrom}$. \textbf{D.} Cross-sectional height profile along the black trace in \textbf{A}, resolving three traversed dsDNA strands with profile peaks reaching $\sim$\qtyrange{0.65}{0.74}{\nm} ($\sim$\qty{0.5}{\nm} above the $\sim$\qty{0.2}{\nm} baseline).}
+	\label{fig:dna_aire}
+\end{figure}
+
+Tuning the \gls{pi} feedback gains ($K_{\mathrm{P}} = \num{8.8}$, $K_{\mathrm{I}} = \num{0.88}$) and scanning a \qtyproduct{1 x 1}{\um} region at $\numproduct{512 x 512}\,\unit{\px}$ (\qty{1.95}{\nm/\px}) yielded clean, artifact-free images of individual \qty{200}{\bp} \gls{dsdna} contours (Figure~\ref{fig:dna_aire}\textsc{a,d}). The well-defined contour length of the \qty{200}{\bp} \gls{dsdna} fragments ($\sim$\qty{68}{\nm}) also served as an internal nanoscale standard to verify the lateral $XY$ calibration of the P-733.3 scanner (establishing a maximum calibrated lateral scan range of \qtyproduct{18 x 18}{\um}), whereas dehydrated air heights ($\sim$\qtyrange{0.5}{0.7}{\nm}) underestimate the native \qty{2.0}{\nm} duplex diameter recovered in liquid.
+
+To isolate the intrinsic vertical noise floor of the instrument, we acquired a zero-area (\qtyproduct{0 x 0}{\nm}) static scan and computed its \gls{rms} height fluctuation:
+\begin{equation}
+	\RMS = \sqrt{\frac{1}{N}\sum_{i,j} \left(z_{ij} - \langle z \rangle\right)^2}
+	\label{eq:rms}
+\end{equation}
+The static noise histogram (Figure~\ref{fig:dna_aire}\textsc{c}) yielded $\RMS \approx \qty{1.0}{\angstrom}$ (\qty{0.10}{\nm}), providing a high \gls{snr} for resolving dehydrated \gls{dsdna} ($\sim$\qtyrange{0.5}{0.7}{\nm} net height in air).
+
+\subsubsection{Validation on the transparent mica-on-coverslip correlative holder}
+
+Replacing the solid metal backing plate with an unsupported $\sim$\qty{100}{\um}-thick $\#0$ glass coverslip spanning a $\varnothing$\qty{25}{\mm} aperture could potentially introduce membrane vibrations. Repeating the \qty{200}{\bp} \gls{dsdna} deposition protocol directly on our \gls{uv}-glued mica-on-coverslip holder (Section~\ref{ch:surface}), \gls{fz} calibration of a PPP-NCH probe (Figure~\ref{fig:dna_aire_glass}\textsc{b}) yielded a deflection sensitivity of $S = \qty{9.2}{\nm/\V}$ (reflecting differences in \gls{obd} laser alignment and photodiode preamplifier/readout gain settings), operated at a gentle free amplitude of $A_0 \approx \qty{2.5}{\nm}$ ($k A_0 \approx \qty{100}{\nano\N}$ with $k \approx \qty{40}{\N/\m}$, yielding low intermittent tapping forces).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch3_afm/DNA_aire_glass}
+	\caption[Air AM-AFM validation of 200 bp dsDNA on the transparent mica-on-coverslip holder]{\textbf{A.} \qtyproduct{1 x 1}{\um} AM-AFM topographic image of \qty{200}{\bp} dsDNA molecules adsorbed on freshly cleaved mica UV-bonded to a $\#0$ glass coverslip over the open objective aperture. \textbf{B.} FZ calibration curve of the PPP-NCH probe ($S = \qty{9.2}{\nm/\V}$). \textbf{C.} Static \qtyproduct{0 x 0}{\nm} noise distribution yielding $\RMS = \qty{0.77}{\angstrom}$. \textbf{D.} Cross-sectional height profile along the black trace in \textbf{A}, resolving two traversed dsDNA duplexes with profile peaks reaching $\sim$\qtyrange{0.65}{0.68}{\nm} ($\sim$\qty{0.5}{\nm} above the $\sim$\qty{0.15}{\nm} baseline).}
+	\label{fig:dna_aire_glass}
+\end{figure}
+
+The resulting \qtyproduct{1 x 1}{\um} topography (Figure~\ref{fig:dna_aire_glass}\textsc{a,d}) and static noise floor ($\RMS = \qty{0.77}{\angstrom}$; Figure~\ref{fig:dna_aire_glass}\textsc{c}) matched the rigid metal-backed benchmark, confirming that the $\#0$ coverslip--mica composite provides sufficient mechanical stability for single-molecule \gls{afm}. Occasionally during dry ambient operation, triboelectric static charges accumulated on the insulating glass underside, exerting long-range electrostatic repulsion that prevented tip engagement; briefly rinsing the substrate and tip assembly with Milli-Q water dissipated surface charge completely, and the effect was entirely absent under electrolyte immersion.
+
+\subsection{Single-molecule dsDNA imaging in liquid via decoupled Z-actuation}
+
+Imaging hydrated biomolecules in physiological buffer is essential to preserve native conformations and enzymatic activity, yet viscous drag lowers the resonance frequency of qp-BioAC CB1 cantilevers ($k = \qty{0.3}{\N/\m}$) from \qty{90}{\kHz} in air down to $\sim$\qty{30}{\kHz} in water ($Q \approx \num{36}$).
+
+For aqueous immobilization, \qty{20}{\uL} of \qty{4}{\nano\Molar} \gls{dsdna} in \qty{25}{\milli\Molar} \gls{hepes}-\ce{KOH} (pH \num{7.5}) containing \qty{2.5}{\milli\Molar} \ce{NiCl2} (where smaller-hydration-radius $\ce{Ni^{2+}}$ ions provide strong electrostatic tethering against thermal fluctuations in liquid) were incubated on freshly cleaved mica-on-coverslip for \qty{1}{\min}, rinsed with \qty{3}{\mL} of Milli-Q water, and immediately overlaid without drying with \qty{100}{\uL} of imaging buffer (\qty{25}{\milli\Molar} \gls{hepes}-\ce{KOH}, pH \num{7.5}, \qty{2.5}{\milli\Molar} \ce{NiCl2}). Prior to mounting the liquid tip holder, a small drop of buffer was placed directly onto the CB1 chip (\emph{pre-wetting}) to merge menisci smoothly and prevent capillary surface-tension shock from snapping the \qty{0.40}{\um}-thin cantilever.
+
+\gls{fz} calibration in liquid (Figure~\ref{fig:dna_liquido}\textsc{e}) yielded $S = \qty{5.85}{\nm/\V}$, enabling ultra-gentle sub-nanometer oscillation amplitudes of $A_0 = \qtyrange{0.25}{0.60}{\nm}$ (corresponding to elastic restoring forces $k A_0$ of only \qtyrange{75}{180}{\pico\N}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch3_afm/DNA_liquido}
+	\caption[Liquid AM-AFM imaging of dsDNA comparing main-stage versus decoupled tip-holder Z-actuation]{\textbf{A.} Aqueous AM-AFM image of dsDNA on a mica-on-coverslip substrate acquired with $Z$-feedback routed through the main P-733.3 XYZ stage, showing feedback sluggishness and vibrational streaking. \textbf{B--D.} High-resolution aqueous AM-AFM topographies obtained after decoupling fast $Z$-feedback onto the miniature piezoelectric actuator inside the liquid tip holder. \textbf{E.} Liquid FZ calibration curve of the qp-BioAC CB1 probe ($S = \qty{5.85}{\nm/\V}$). \textbf{F.} Static \qtyproduct{0 x 0}{\nm} noise histogram in liquid ($\RMS \approx \qty{6}{\angstrom}$). \textbf{G.} Cross-sectional height profile along the black trace in \textbf{B}, with peaks reaching $\sim$\qtyrange{1.9}{2.0}{\nm} ($\sim$\qtyrange{1.6}{1.7}{\nm} above the $\sim$\qty{0.25}{\nm} baseline), close to the canonical \qty{2.0}{\nm} crystallographic diameter of hydrated B-form dsDNA.}
+	\label{fig:dna_liquido}
+\end{figure}
+
+When initial liquid scans routed $Z$-feedback through the main P-733.3 stage (Figure~\ref{fig:dna_liquido}\textsc{a}), the $\sim$\qty{1.2}{\kHz} stage resonance restricted maximum stable \gls{pi} gains, yielding streaky, poorly resolved molecular contours. Activating decoupled $Z$-actuation (Section~\ref{ch:stage}), which routes fast topographic feedback directly to the lightweight tip-holder piezo while keeping lateral $XY$ scanning and slow plane-tilt compensation on the P-733.3, allowed substantially higher \gls{pi} gains and faster tracking bandwidth. The resulting aqueous topographies (Figure~\ref{fig:dna_liquido}\textsc{b--d}) resolved sharp, continuous \gls{dsdna} contours against a \qty{6}{\angstrom} static liquid noise floor (Figure~\ref{fig:dna_liquido}\textsc{f}). Cross-sectional profiles (Figure~\ref{fig:dna_liquido}\textsc{g}, trace in panel~\textsc{b}) yielded profile peaks of $\sim$\qtyrange{1.9}{2.0}{\nm} ($\sim$\qtyrange{1.6}{1.7}{\nm} above the $\sim$\qty{0.25}{\nm} baseline), closely matching the native \qty{2.0}{\nm} crystallographic diameter of hydrated B-form \gls{dsdna} free from dehydration compression or salt-crust burial.
+
+\section{First steps toward AFM--TIRF correlation} \label{ch:afmtirfcorr}
+
+Having validated both standalone instruments independently, achieving true correlative \gls{afm}--\gls{tirf} operation required unifying the coordinate axes (rotation and parity/handedness) of all three imaging channels (\gls{afm}, bright-field \gls{cmos}, and fluorescence \gls{emccd}) and demonstrating spatial co-registration on sub-diffraction targets.
+
+\subsection{Chiral coordinate orientation via AFM nanolithography}
+
+Because mirrors and lenses along folded optical paths invert or rotate images relative to the physical $XY$ scan axes of the \gls{afm} piezo stage, an asymmetric, non-centrosymmetric fiducial pattern lacking inversion or mirror symmetry must be inscribed directly by the \gls{afm} tip and visualized optically. To create such a chiral landmark, we coated a mica-on-coverslip substrate with a dense fluorescent monolayer of \gls{af488}-labeled \gls{ssb} (\gls{af488}--\gls{ssb}) by incubating \qty{20}{\uL} of \qty{20}{\nano\Molar} \gls{af488}--\gls{ssb} in \qty{25}{\milli\Molar} \gls{tris}-\ce{HCl} (pH \num{7.5}), \qty{10}{\milli\Molar} \ce{MgCl2} for \qty{2}{\min}, rinsing with \qty{3}{\mL} of Milli-Q water, and drying with $\ce{N2}$.
+
+Using a stiff PPP-NCH tip ($k \approx \qty{40}{\N/\m}$) operated deliberately at high normal load in \emph{contact mode}, we mechanically plowed away three \qtyproduct{3 x 3}{\um} square patches arranged in an asymmetric ``L'' pattern with unequal arm spacings (breaking both $C_2$/$C_4$ rotational and mirror symmetries), and subsequently surveyed the cleared pattern gently in wide-field \gls{amafm} (Figure~\ref{fig:orientation}\textsc{a}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.76\linewidth]{figures/ch3_afm/Orientation}
+	\caption[Chiral coordinate co-orientation across AFM, bright-field CMOS, and TIRF EM-CCD channels]{\textbf{A.} Wide-field AM-AFM topography confirming mechanical removal of an AF488--SSB protein monolayer across three \qtyproduct{3 x 3}{\um} contact-mode squares arranged in an asymmetric ``L'' pattern. \textbf{B.} Bright-field transmitted CMOS image of \qty{1}{\um} fluorescent magnetic Dynabeads added as dual-camera landmarks. \textbf{C.} Correlated TIRF EM-CCD fluorescence image simultaneously resolving the \qty{1}{\um} Dynabead constellation and the three L-shaped AFM scratches (red dashed ellipse), establishing unified image parity and rotation across all three channels. \textbf{D.} Magnified TIRF view of the three \qtyproduct{3 x 3}{\um} depleted squares, clearly displaying bright vertical rims where plowed AF488--SSB accumulated at the turnaround borders of the contact-mode raster.}
+	\label{fig:orientation}
+\end{figure}
+
+After removing the \gls{afm} head, rehydrating with \qty{25}{\milli\Molar} \gls{tris}-\ce{HCl} (pH \num{7.5}), and spiking in \qty{1}{\um} fluorescent Dynabeads as dual-camera landmarks, we imaged the region on both the bright-field \gls{cmos} (Figure~\ref{fig:orientation}\textsc{b}) and \gls{tirf} \gls{emccd} (Figure~\ref{fig:orientation}\textsc{c,d}). In \gls{tirf}, the three \qtyproduct{3 x 3}{\um} squares appeared as dark fluorescence-depleted patches flanked by bright vertical rims where plowed \gls{af488}--\gls{ssb} protein had piled up at the fast-scan turnaround edges (Figure~\ref{fig:orientation}\textsc{d}), while the \qty{1}{\um} Dynabeads co-registered the \gls{cmos} and \gls{emccd} frames, allowing software flip/rotation matrices to lock all three channels into identical orientation.
+
+\subsection{Correlative AFM--TIRF imaging of sub-diffraction 100 nm microspheres}
+
+With coordinate parity locked, we acquired our first correlative \gls{afm}--\gls{tirf} datasets on sub-diffraction \qty{100}{\nm} TetraSpeck microspheres. A mica-on-coverslip surface was functionalized with \qty{0.1}{\percent} \gls{pll}, rinsed with \qty{3}{\mL} of Milli-Q water, incubated for \qty{5}{\min} with a $1{:}2000$ dilution of \qty{100}{\nm} TetraSpeck beads, and dried under $\ce{N2}$.
+
+Using optical \gls{cmos} guidance to center the objective beneath the PPP-NCH cantilever, full-range \qtyproduct{18 x 18}{\um} \gls{amafm} topographies were recorded (displaying expected parachuting tails behind the tall \qty{100}{\nm} spheres at wide scan speeds). The \gls{afm} head was then lifted, \qty{100}{\uL} of Milli-Q water was added to perform fluorescence imaging under aqueous conditions matching those calibrated for the \gls{tirf} microscope, and \qty{488}{\nm} \gls{tirf} images were captured on the \gls{emccd}. As shown across two independent fields in Figure~\ref{fig:corr_tetra}, every single bead and multi-bead cluster mapped topographically by \gls{afm} matched its corresponding diffraction-limited fluorescence spot in \gls{tirf} with one-to-one spatial fidelity.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.76\linewidth]{figures/ch3_afm/Correlation_tetra}
+	\caption[Correlative AFM-TIRF imaging of sub-diffraction 100 nm TetraSpeck microspheres]{Two independent examples (top and bottom rows) of \qtyproduct{18 x 18}{\um} AM-AFM topographies (left) and their corresponding \qty{488}{\nm} TIRF fluorescence micrographs (right) of immobilized sub-diffraction \qty{100}{\nm} TetraSpeck microspheres, demonstrating unambiguous spatial correlation across the full AFM scan field.}
+	\label{fig:corr_tetra}
+\end{figure}
+
+\section{Discussion}
+
+Coupling the central-aperture PI P-733.3 nanopositioner, the iteratively damped tripod \gls{afm} head with remote Piezo LEGS\textregistered\ \gls{obd} alignment, and the 16-bit \gls{fpga} SERVOTEC controller (\qty{7.8}{\pico\meter} vertical \gls{dac} resolution) successfully reconciled top-down scanning probe imaging with unobstructed bottom-up $1.49$ \gls{na} oil-immersion \gls{tirf} optics. Benchmarking \qty{200}{\bp} \gls{dsdna} in air confirmed that our \gls{uv}-bonded mica-on-$\#0$-coverslip holder maintains sub-angstrom mechanical stability ($\RMS = \qty{0.77}{\angstrom}$, matching rigid metal-backed mica at $\RMS \approx \qty{1.0}{\angstrom}$).
+
+In viscous physiological buffer, however, the $\sim$\qtyrange{1.0}{1.3}{\kHz} structural resonance of the loaded main stage constrained conventional \gls{pi} gains and degraded contour tracking. Routing fast topographic feedback onto the dedicated miniature piezoelectric actuator beneath the cantilever chip bypassed that mechanical ceiling while keeping lateral raster scanning and planar tilt compensation on the main stage, recovering continuous single-molecule images of hydrated B-form \gls{dsdna} ($\sim$\qty{2.0}{\nm} height) at gentle sub-nanometer oscillation amplitudes (\qtyrange{75}{180}{\pico\N} restoring forces).
+
+Co-aligning all three detector coordinate frames via chiral contact-mode \gls{afm} nanolithography on \gls{af488}--\gls{ssb} monolayers enabled unambiguous one-to-one correlation on sub-diffraction \qty{100}{\nm} TetraSpeck beads. Nonetheless, \qty{100}{\nm} microspheres remain more than an order of magnitude taller than typical nucleic acid and protein complexes, inducing parachuting tails in \gls{afm} and carrying hundreds of fluorophores. Chapter~\ref{ch:correlation} addresses this scale mismatch by validating flat \qtyproduct{60 x 50 x 4}{\nm} rectangular \gls{dna} origami nanostructures as biomolecular fiducial markers down to the single-macromolecule regime.

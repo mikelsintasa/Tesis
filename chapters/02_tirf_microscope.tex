@@ -1,0 +1,382 @@
+\chapter{Custom open-top objective-type TIRF microscope} \label{ch:tirf}
+
+\section{Introduction}
+
+Single-molecule fluorescence microscopy complements mechanical scanning probe methods by combining chemical specificity, wide-field parallel observation, and millisecond temporal resolution~\cite{toprak, breakres}. In a correlative \gls{afm}--\gls{tirf} instrument, however, coupling a high-\gls{na} oil-immersion objective to an inverted fluorescence microscope imposes strict mechanical and optical constraints: the upper sample hemisphere must remain completely unobstructed for the \gls{afm} head and aqueous fluid cell, while the sample stage must accommodate a central-aperture piezoelectric nanopositioner decoupled from cooling-fan vibrations. Because commercial inverted microscope bodies rarely satisfy these requirements simultaneously without extensive modification, we designed and constructed a dedicated open-architecture \gls{tirf} microscope from discrete optomechanical components.
+
+This chapter establishes the optical design principles governing magnification, axial and lateral diffraction limits, evanescent-field generation via \gls{bfp} translation, and low-noise \gls{emccd} photon detection (Section~\ref{sec:tirf_design}); details the assembly of the free-space \qty{488}{\nm} excitation path, dual-camera detection train, and liquid cooling (Section~\ref{sec:tirf_assembly}); presents spatial calibrations across exchangeable tube lenses together with three-dimensional \gls{psf}, single-quantum-dot blinking, and \gls{smlm} benchmarks (Section~\ref{sec:tirf_results}); and concludes with a critical discussion of optical performance trade-offs (Section~\ref{sec:tirf_discussion}).
+
+\section{Optical design principles} \label{sec:tirf_design}
+
+\subsection{Infinity-corrected magnification, diffraction limits, and spatial sampling}
+
+Research fluorescence microscopes use \emph{infinity-corrected} ($\infty$) objectives: when the specimen lies at the front focal plane of an objective of focal length $f_{\mathrm{obj}}$, emission from each sample point emerges from the rear pupil as a collimated bundle directed to infinity. Flat optical elements (dichroic mirrors, beam splitters, and barrier filters) can then be inserted into this ``infinity space'' without introducing focus shifts or spherical aberration, before a secondary \emph{tube lens} (focal length $f_{\mathrm{TL}}$) forms the real image on the detector with nominal lateral magnification
+\begin{equation}
+	M = \frac{f_{\mathrm{TL}}}{f_{\mathrm{obj}}}.
+	\label{eq:inf_mag}
+\end{equation}
+Manufacturers reference nominal objective magnification to different standard tube-lens focal lengths (Table~\ref{tab:manufacturers_tl}). Because our platform employs a Nikon $100\times$ objective calibrated for $f_{\mathrm{TL,ref}} = \qty{200}{\mm}$ ($f_{\mathrm{obj}} = \qty{2.00}{\mm}$), swapping tube lenses of longer focal length provides a direct way to match detector pixel sampling to the optical diffraction limit (Section~\ref{ch:tubelenses}).
+
+\begin{table}[!htbp]
+	\centering
+	\small
+	\ra{1.25}
+	\setlength{\tabcolsep}{6pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}lcc@{}}
+			\toprule
+			\textbf{Manufacturer} & \textbf{Reference $f_{\mathrm{TL,ref}}$ [\unit{\mm}]} & \textbf{$f_{\mathrm{obj}}$ ($100\times$ objective) [\unit{\mm}]} \\
+			\midrule
+			Nikon / Leica & \num{200} & \num{2.00} \\
+			Olympus (Evident) & \num{180} & \num{1.80} \\
+			Carl Zeiss & \num{165} & \num{1.65} \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Standard tube-lens focal lengths across major microscope manufacturers]{Standard infinity-corrected tube-lens focal lengths ($f_{\mathrm{TL,ref}}$) adopted by major optical manufacturers and the corresponding objective focal length ($f_{\mathrm{obj}}$) for a nominal $100\times$ objective.}
+	\label{tab:manufacturers_tl}
+\end{table}
+
+Light collection efficiency and spatial bandwidth are governed by the objective's \gls{na}:
+\begin{equation}
+	\NA = n \sin\alpha,
+	\label{eq:na_def}
+\end{equation}
+where $\alpha$ is the half-angle of the maximum accepted ray cone and $n$ is the refractive index of the medium between coverslip and front lens. Replacing the air gap ($n = \num{1.00}$) with immersion oil matched to borosilicate glass ($n \approx \num{1.515}$) eliminates refraction and total internal reflection losses at the glass exit surface, enabling steep-angle collection with $\NA = \num{1.49} > 1$.
+
+Wave diffraction at the circular exit pupil transforms each point emitter into an Airy pattern, imposing Abbe's spatial-frequency cutoff period:
+\begin{equation}
+	d_{\mathrm{Abbe}} = \frac{\lambda}{2\,\NA},
+	\label{eq:abbe}
+\end{equation}
+which equals $d_{\mathrm{Abbe}} \approx \qty{177.9}{\nm}$ at $\lambda = \qty{530}{\nm}$ and $\NA = \num{1.49}$. Accounting for Weber contrast $C = |I_i - I_b|/I_b \times \qty{100}{\percent}$ between two incoherent point emitters ($\sim$\qty{26.5}{\percent} central dip) gives the Rayleigh lateral resolution criterion~\cite{WAYNE201443}:
+\begin{equation}
+	d_{\mathrm{Rayleigh}} = 1.22\,\frac{\lambda}{2\,\NA} = \frac{0.61\,\lambda}{\NA},
+	\label{eq:rayleigh}
+\end{equation}
+yielding \qty{217.0}{\nm} at $\lambda = \qty{530}{\nm}$ (\qty{214.9}{\nm} at $\lambda = \qty{525}{\nm}$). Along the optical axis ($z$), wavefront curvature varies more slowly. The standardized \gls{psf} benchmark of \textcite{Cole2011} adopts the paraxial air approximation
+\begin{equation}
+	d_{z} \approx \frac{2\,\lambda}{\NA^2},
+	\label{eq:axial_res}
+\end{equation}
+corresponding to $\sim$\qtyrange{473}{478}{\nm} across $\lambda = \qtyrange{525}{530}{\nm}$, whereas the non-paraxial scalar limit for high-\gls{na} oil immersion ($n = \num{1.515}$, $\NA = \num{1.49}$) gives $\FWHM_z \approx 0.886\,\lambda / (n - \sqrt{n^2 - \NA^2}) \approx \qty{375}{\nm}$ at $\lambda = \qty{525}{\nm}$.
+
+\subsection{Evanescent-field physics and objective-type BFP translation}
+
+Consider a plane wave of vacuum wavelength $\lambda_0$ incident at angle $\theta_1$ from a higher-index substrate ($n_1 \approx \num{1.515}$, borosilicate glass and immersion oil) onto a lower-index aqueous buffer ($n_2 \approx \num{1.333}$). By Snell's law ($n_1\sin\theta_1 = n_2\sin\theta_2$), refraction bends the wave toward the interface until $\theta_2 = \ang{90}$ at the critical angle
+\begin{equation}
+	\theta_c = \arcsin\!\left(\frac{n_2}{n_1}\right).
+	\label{eq:critical_angle}
+\end{equation}
+For supercritical incidence ($\theta_1 > \theta_c$), the beam undergoes \gls{tir} back into the glass (Figure~\ref{fig:tirf_bfp}\textsc{a}), creating a non-propagating evanescent electromagnetic wave along the interface whose intensity decays exponentially into the aqueous sample~\cite{axelrod}:
+\begin{equation}
+	I(z) = I(0)\,\exp\!\left(-\frac{z}{d}\right),
+	\label{eq:evanescent_intensity}
+\end{equation}
+with characteristic penetration depth
+\begin{equation}
+	d(\theta_1) = \frac{\lambda_0}{4\pi\sqrt{n_1^2\sin^2\theta_1 - n_2^2}}.
+	\label{eq:penetration_depth}
+\end{equation}
+Because $d(\theta_1)$ collapses below \qty{100}{\nm} at steep angles, surface-bound molecules are excited selectively while diffusing bulk fluorophores remain dark.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.96\linewidth]{figures/ch2_tirf/tirf_bfp_vec}
+	\caption[Physical principle of TIRF and back-focal-plane translation geometry]{\textbf{A.} Comparison between epifluorescence, where the collimated beam excites fluorophores throughout the bulk aqueous column, and TIRF, where total internal reflection at $\theta_1 > \theta_c$ generates an exponentially decaying evanescent field confined within $\sim$\qtyrange{100}{200}{\nm} of the substrate. \textbf{B.} Objective-type TIRF implementation via lateral focus displacement in the objective back focal plane (BFP): shifting the focused laser spot by $r = f_{\mathrm{obj}}\,n_1\sin\theta_1$ tunes illumination continuously from epifluorescence ($r = 0$) through HILO ($0 < r < r_c$) into the supercritical TIRF annulus ($r_c < r \le r_{\max}$, where $r_c = f_{\mathrm{obj}}\,n_2$ and $r_{\max} = f_{\mathrm{obj}}\,\NA$).}
+	\label{fig:tirf_bfp}
+\end{figure}
+
+Of the two practical implementations summarized in Table~\ref{tab:tirf_modes}~\cite{axelrod, Reck-Peterson01032010}, prism-type \gls{tirf} places an optical coupling prism over the flow cell, obstructing top-down access for an \gls{afm} head. Objective-type \gls{tirf} avoids this conflict by delivering excitation and collecting fluorescence from below through a single high-\gls{na} oil-immersion lens ($\NA > n_2$, here $\NA = \num{1.49}$), leaving the entire upper hemisphere free.
+
+\begin{table}[!htbp]
+	\centering
+	\footnotesize
+	\ra{1.25}
+	\setlength{\tabcolsep}{5pt}
+	\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+		\toprule
+		Feature & \textbf{Prism-type TIRF} & \textbf{Objective-type TIRF} \\
+		\midrule
+		Excitation path & External prism coupled above sample & Periphery of a high-NA objective \\
+		Angle range & Wide (unconstrained by objective NA) & $\theta_c < \theta_1 \le \arcsin(\NA/n_1)$ \\
+		Beam separation & Decoupled excitation and emission & Shared objective (high-OD filters) \\
+		Optical quality & Views across bulk buffer (aberrations) & Views directly across coverslip \\
+		Top sample access & \textbf{Blocked by prism} (no AFM) & \textbf{Completely free} (AFM-ready) \\
+		\bottomrule
+	\end{tabularx}
+	\caption[Comparison between prism-type and objective-type TIRF configurations]{Comparison of optical characteristics and mechanical compatibility of prism-type and objective-type TIRF geometries.}
+	\label{tab:tirf_modes}
+\end{table}
+
+To illuminate the sample with a collimated wave at a defined incidence angle $\theta_1$, the excitation laser must be focused to a tight spot at the objective \gls{bfp} (Figure~\ref{fig:tirf_bfp}\textsc{b}). Translating the focused spot radially by distance $r$ from the optical axis tilts the emerging beam according to the sine condition $r = f_{\mathrm{obj}}\,n_1\sin\theta_1$. As $r$ is stepped outward from the optical axis ($r = 0$, epifluorescence) past the critical radius $r_c = f_{\mathrm{obj}}\,n_2$ and up to the pupil edge $r_{\max} = f_{\mathrm{obj}}\,\NA$, illumination transitions smoothly through highly inclined laminated optical sheet (HILO) into \gls{tirf}, while the totally reflected return beam exits symmetrically through the opposite rim of the \gls{bfp}. Implementing this translation on a precision micrometer \emph{\gls{tirf} slider} that moves the focusing lens and fold mirror rigidly parallel to the optical axis preserves alignment across all incidence angles.
+
+\subsection{Excitation conditioning and low-light EM-CCD detection}
+
+Achieving single-molecule contrast requires focusing a clean, circularly polarized laser beam into the narrow supercritical annulus ($r_c < r \le r_{\max}$) while suppressing background leakage and camera noise~\cite{Reck-Peterson01032010, MOOMAW2013243, LAMBERT201435}:
+\begin{itemize}
+	\item \textbf{Free-space laser source and spectral cleanup:} We selected free-space continuous-wave diode excitation rather than optical-fiber delivery to preserve polarization purity and avoid fiber insertion losses. A narrow-band cleanup filter downstream of the laser blocks broadband diode spontaneous emission, while steep multi-band dichroics and stacked emission filters reject back-reflected \qty{488}{\nm} light by $>6$ orders of magnitude (\gls{od} $> 6$).
+	\item \textbf{Circular polarization conditioning:} Because s- and p-polarized components produce different evanescent amplitudes and longitudinal $E_z$ field fractions~\cite{axelrod}, a $\lambda/4$ retardation plate converts linear laser polarization into circular polarization to excite randomly or fixedly oriented dipoles isotropically. The plate was aligned by placing a diagnostic linear polarizer downstream at a fixed \ang{90} orientation (crossed relative to the laser's polarization axis) and rotating the $\lambda/4$ plate until transmitted power reached its maximum (\qty{50}{\percent} of incident power, corresponding to a \ang{45} fast-axis angle) before removing the polarizer.
+	\item \textbf{Keplerian beam expansion and focus control:} A Keplerian telescope ($L = f_1 + f_2$, chosen over a Galilean lens pair because its internal real focus accepts a spatial-filtering pinhole) crops high-frequency spatial ripples from the $\mathrm{TEM}_{00}$ mode prior to the \qty{150}{\mm} \gls{tirf} slider lens. Fine axial focusing uses a motorized micrometer coupled in series with a closed-loop piezo objective scanner; we also implemented an auxiliary near-\gls{ir} totally reflected laser monitored on a dedicated \gls{cmos} sensor as an optical autofocus loop.
+\end{itemize}
+
+Single organic fluorophores emit only $\sim$\numrange{e3}{e5}~photons/s before photobleaching. Four noise terms govern low-light pixel \gls{snr} in a solid-state \gls{emccd} detector~\cite{MOOMAW2013243, LAMBERT201435}: (i) Poisson photon shot noise ($\SNR_{\mathrm{shot}} = N/\sqrt{N} = \sqrt{N}$ for $N$ photoelectrons, so reaching the $\SNR \ge \num{2.7}$ detectability threshold~\cite{MOOMAW2013243} requires $N \ge 8$ photoelectrons/px even ideally); (ii) readout noise $\sigma_{\mathrm{read}}$ ($\sim\numrange{3}{15}\,e^-$ in standard \glspl{ccd}), which on-chip avalanche gain $G$ suppresses to $\sigma_{\mathrm{read}}/G \ll 1\,e^-$; (iii) thermal dark current ($I_d t$), suppressed to $<0.001\,e^-\,\text{px}^{-1}\,\text{s}^{-1}$ by Peltier cooling below \qty{-70}{\degreeCelsius}; and (iv) the stochastic multiplication \gls{enf} $F \approx \sqrt{2}$ ($F^2 \approx 2$). Including background photoelectrons $B$ and \gls{qe}, the pixel \gls{snr} for an incident photon signal $S$ is
+\begin{equation}
+	\SNR = \frac{\QE\cdot S}{\sqrt{F^2\left(\QE\cdot S + B + I_d t\right) + \left(\frac{\sigma_{\mathrm{read}}}{G}\right)^2}}.
+	\label{eq:emccd_snr}
+\end{equation}
+Equation~\ref{eq:emccd_snr} motivated our dark optical enclosure, use of a high-\gls{qe} ($>\qty{90}{\percent}$ at \qty{525}{\nm}) back-illuminated \gls{emccd} operated at $G = \num{100}$ and \qty{10}{\MHz} readout, closed-loop liquid cooling at \qty{-80}{\degreeCelsius} (fan off), and minimal optical surface count.
+
+\section{Assembly and instrumentation} \label{sec:tirf_assembly}
+
+\subsection{Illumination and spectral separation pathways} \label{ch:illumination}
+
+Fluorescence excitation is provided by a continuous-wave \qty{488}{\nm} diode laser (Vortran Stradus 488). Immediately after the laser aperture, the beam traverses a four-position filter wheel populated with calibrated \gls{nd} filters (\qtylist{0.5;1.0;2.0;2.5}{\gls{od}}) for stepped power attenuation, followed by a narrow-band laser cleanup filter (Chroma ZET488/10x) to reject diode spontaneous emission. A zero-order $\lambda/4$ waveplate converts the linearly polarized laser output into circular polarization to ensure isotropic evanescent-field excitation. The beam is subsequently expanded $10\times$ by a Keplerian telescope assembled from two achromatic doublets (Newport PAC019AR.14 and PAC061AR.14), incorporating a \qty{10}{\um} spatial-filtering pinhole at their common focal point (Figure~\ref{fig:optics}). Beam profiling right upstream of the \gls{tirf} slider using a CMOS beam profiler (Gentec-EO Beamage Focus II, Quebec, Canada) confirmed a clean, collimated circular beam of \qty{12}{\mm} diameter well described by symmetric Gaussian transverse profiles along both $X$ and $Y$ axes (Figure~\ref{fig:laser}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.62\linewidth]{figures/ch2_tirf/Laser}
+	\caption[Spatial intensity profile of the expanded 488 nm excitation beam]{Two-dimensional intensity profile of the spatially filtered, $10\times$-expanded \qty{488}{\nm} laser beam recorded immediately upstream of the TIRF slider (\qty{1}{\mW} laser output attenuated by a \num{0.5} OD filter), exhibiting a clean \qty{12}{\mm}-diameter Gaussian cross-section.}
+	\label{fig:laser}
+\end{figure}
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.88\linewidth]{figures/ch2_tirf/Esquema_optica}
+	\caption[Photograph of the laser conditioning and beam-expansion optical train]{Photograph of the excitation conditioning train on the optical table: \textbf{1.} \qty{488}{\nm} Vortran Stradus laser head; \textbf{2.} Four-position neutral density filter wheel (\numlist{0.5;1.0;2.0;2.5} OD); \textbf{3.} \qty{488}{\nm} laser cleanup filter (ZET488/10x); \textbf{4.} Quarter-wave ($\lambda/4$) plate in a calibrated rotation mount; \textbf{5.} Keplerian $10\times$ beam-expander lens pair in a cage system; \textbf{6.} XY-adjustable \qty{10}{\um} spatial-filtering pinhole.}
+	\label{fig:optics}
+\end{figure}
+
+Downstream of the beam expander, an externally actuated mechanical shutter gates sample illumination to prevent unnecessary photobleaching between acquisitions. Dielectric mirrors steer the collimated beam onto the micrometer-controlled \gls{tirf} slider carrying an $f = \qty{150}{\mm}$ achromatic focusing lens (Newport PAC058AR.14). Reflected upward by the primary multi-band dichroic mirror (Chroma ZT488/532rpc), the beam focuses onto the peripheral annulus of the objective \gls{bfp}, establishing the evanescent field at the sample interface, while the totally reflected return beam exits the opposite side of the objective and is safely absorbed by a beam dump (Figures~\ref{fig:final_illumination} and~\ref{fig:foto_microscopio}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.62\linewidth]{figures/ch2_tirf/Esquema_microscopio}
+	\caption[Schematic diagram of the dual TIRF and Köhler bright-field illumination paths]{Optical schematic of the dual illumination pathways. Solid-state \qty{488}{\nm} laser light (blue/green) is attenuated, spectrally cleaned, circularly polarized, spatially filtered, and focused off-axis onto the objective back focal plane (BFP) to generate the interfacial evanescent field, while the totally reflected beam is safely damped. Simultaneously, an overhead red LED configured for Köhler transmission illumination traverses the sample and objective to provide wide-field bright-field imaging of non-fluorescent structures such as the AFM cantilever.}
+	\label{fig:final_illumination}
+\end{figure}
+
+To observe non-fluorescent structures, such as the \gls{afm} microcantilever and calibration grids, an auxiliary overhead red \gls{led} configured in Köhler illumination delivers uniform transmitted light through the sample from above. Both Stokes-shifted green fluorescence ($\sim$\qtyrange{500}{540}{\nm}) and transmitted red light ($>$\qty{600}{\nm}) pass downward through the primary ZT488/532rpc dichroic mirror and share a common exchangeable tube lens, after which a secondary long-pass dichroic beam splitter reflects the red bright-field channel toward the \gls{cmos} camera and transmits the green fluorescence channel toward the \gls{emccd} camera (Figure~\ref{fig:final_image_generation}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.86\linewidth]{figures/ch2_tirf/Foto_microscopio}
+	\caption[Photograph of the integrated correlative AFM-TIRF microscope]{Photograph of the complete custom correlative AFM-TIRF assembly inside its acoustic/light-tight enclosure: \textbf{1.} \qty{488}{\nm} excitation laser source (with the white dashed line tracing the free-space conditioning and steering beam path); \textbf{2.} Optical conditioning elements (ND filter wheel, cleanup filter, $\lambda/4$ waveplate, Keplerian beam expander, and dielectric mirrors); \textbf{3.} Micrometer-driven TIRF translation slider; \textbf{4.} AFM head (illuminated by its red OBD laser) mounted atop the open-aperture XYZ piezoelectric nanopositioner and XY translation stage; \textbf{5.} Liquid-cooled EM-CCD camera mechanically decoupled beneath the elevated sample platform.}
+	\label{fig:foto_microscopio}
+\end{figure}
+
+Because dichroic mirrors exhibit small residual transmission and reflection leaks ($<$\qty{1}{\percent}) that are readily detected by an electron-multiplying sensor, a three-stage filter stack was installed immediately upstream of the \gls{emccd} aperture (elements A, B, and C in Figure~\ref{fig:final_image_generation}):
+\begin{itemize}
+	\item \textbf{Stage A (Excitation rejection):} A long-pass dichroic mirror with a \qty{490}{\nm} nominal cutoff edge (Thorlabs DMLP490), used here as a long-pass filter transmitting wavelengths above $\sim$\qty{500}{\nm}, removes residual scattered or back-reflected \qty{488}{\nm} laser light when working at high excitation powers.
+	\item \textbf{Stage B (Switchable red-channel gate):} A two-position filter carousel switches between a \qty{600}{\nm} short-pass filter (Thorlabs FES0600), which cuts out wavelengths above \qty{600}{\nm} (both the transmitted red \gls{led} light and the \qty{662}{\nm} \gls{afm} \gls{obd} laser) during fluorescence acquisition, and a \num{1.0} \gls{od} \gls{nd} filter (Thorlabs NE10B), which attenuates and admits red light onto the \gls{emccd} when locating the silhouette of the \gls{afm} cantilever tip directly in the fluorescence coordinate frame (Chapter~\ref{ch:correlation}).
+	\item \textbf{Stage C (Emission bandpass):} Immediately before the sensor chip, a \qty{520}{\nm} bandpass emission filter (\qty{40}{\nm} bandwidth, \qtyrange{500}{540}{\nm}; Chroma ET520/40m) isolates the green emission band with $>6$ \gls{od} out-of-band rejection.
+\end{itemize}
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.86\linewidth]{figures/ch2_tirf/Esquema_microscopio_imagen}
+	\caption[Photograph and optical diagram of the dual-camera detection pathway]{Photograph (left) and schematic ray diagram (right) of the excitation delivery and dual-camera image-formation pathways: \textbf{1.} TIRF translation slider; \textbf{2.} \qty{150}{\mm} BFP focusing lens; \textbf{3.} Overhead red LED transmission illumination source; \textbf{4.} Sample stage above the $100\times$/$1.49$ NA oil-immersion objective; \textbf{5.} Primary multi-band dichroic mirror (ZT488/532rpc); \textbf{6.} Exchangeable tube lens; \textbf{7.} Secondary dichroic beam splitter reflecting red light ($>$\qty{600}{\nm}) to the CMOS camera and transmitting green fluorescence to the EM-CCD; \textbf{8.} Liquid-cooled EM-CCD detector preceded by the three-element filter train (\textbf{A}: Thorlabs DMLP490 long-pass dichroic filter with \qty{490}{\nm} cutoff edge, transmitting $>$\qty{500}{\nm}; \textbf{B}: switchable carousel housing either the $<$\qty{600}{\nm} short-pass filter FES0600 or a \num{1.0} OD neutral density filter NE10B; \textbf{C}: \qty{520}{\nm} bandpass emission filter ET520/40m, \qtyrange{500}{540}{\nm}).}
+	\label{fig:final_image_generation}
+\end{figure}
+
+\subsection{Objective and focusing mechanics}
+
+The objective used in the setup is an infinity-corrected Nikon CFI Apochromat \gls{tirf} 100XC Oil ($\NA = \num{1.49}$, nominal $100\times$ magnification at $f_{\mathrm{TL}} = \qty{200}{\mm}$). Using Equations~\ref{eq:critical_angle} and~\ref{eq:penetration_depth} for $\lambda_0 = \qty{488}{\nm}$ with $n_1 = \num{1.515}$ (immersion oil/coverslip) and $n_2 = \num{1.333}$ (aqueous buffer), the critical angle is $\theta_c = \arcsin(\num{1.333}/\num{1.515}) \approx \ang{61.6}$ and the maximum incidence angle supported by the \num{1.49} \gls{na} aperture is $\theta_{\max} = \arcsin(\num{1.49}/\num{1.515}) \approx \ang{79.6}$. At $\theta_{\max} \approx \ang{79.6}$, the evanescent field reaches its minimum accessible penetration depth of $d_{\min} \approx \qty{58}{\nm}$, whereas as $\theta_1$ approaches $\theta_c$ from above ($d(\theta_1) \to \infty$ as $\theta_1 \to \theta_c^+$), a practical upper working depth of $d \approx \qty{420}{\nm}$ is obtained just a few tenths of a degree above $\theta_c$ (around $\theta_1 \approx \ang{62.0}$).
+
+Coarse vertical objective positioning is driven by a motorized Thorlabs micrometer actuator, coupled in series with a closed-loop piezoelectric objective scanner providing sub-\qty{10}{\nm} axial steps for precision focusing and three-dimensional \gls{psf} $z$-stack acquisition.
+
+\subsection{Cameras and mechanical vibration isolation} \label{ch:ensemble_cameras}
+
+Single-molecule fluorescence is recorded on a back-illuminated Andor iXon Ultra 897 \gls{emccd} camera featuring a \qtyproduct[product-units=single]{512 x 512}{\px} sensor with \qtyproduct{16 x 16}{\um} physical pixels (\qtyproduct[product-units=power]{8.19 x 8.19}{\mm} active area), thermoelectric cooling down to \qty{-100}{\degreeCelsius}, and readout rates up to \qty{17}{\MHz}. Because the camera's internal air-cooling fan generates acoustic and mechanical vibrations that interfere with sub-nanometer \gls{afm} measurements, we operated the camera with its internal fan disabled, extracting Peltier heat through an external solid-state recirculating liquid chiller (Solid State Cooling Systems, ThermoCube). In addition, the \gls{emccd} body was mounted on an independent support mechanically decoupled from the elevated sample breadboard (element \textbf{5} in Figure~\ref{fig:foto_microscopio}).
+
+Bright-field transmission imaging is performed by a high-resolution industrial \gls{cmos} camera (JAI SP-5000M-PMCL) equipped with a \qtyproduct[product-units=single]{2560 x 2048}{\px} monochrome sensor of \qtyproduct{5.0 x 5.0}{\um} pixel pitch (\qtyproduct[product-units=power]{12.80 x 10.24}{\mm} active area), providing a wide \gls{fov} tailored for cantilever alignment and sample navigation.
+
+\subsection{Instrument control software}
+
+To avoid operator-induced mechanical disturbances inside the acoustic enclosure during correlative measurements, all detectors and piezoelectric focus stages are operated remotely from an external workstation (graphical interfaces shown in Appendix~\ref{app:supplementary}, Figure~\ref{fig:camera_software}). A custom LabVIEW suite developed by Maite Arranz acquires live bright-field video from the JAI \gls{cmos} camera with real-time image flip/rotation alignment and drives the piezoelectric objective scanner in steps from \qty{1}{\um} down to \qty{10}{\nm}, while quantitative time-lapse \gls{emccd} image stacks are acquired in Andor SOLIS at \qty{-80}{\degreeCelsius} and exported as uncompressed 16-bit \texttt{.tiff} sequences for processing in Fiji/ImageJ~\cite{imagej}. Coarse focus positioning runs through Thorlabs software, and the \qty{488}{\nm} excitation shutter is gated via an external switch compatible with direct LabVIEW integration.
+
+\section{Experimental characterization and calibration} \label{sec:tirf_results}
+
+\subsection{Hybrid mica--coverslip substrate preparation} \label{ch:surface}
+
+Correlative single-molecule \gls{afm}--\gls{tirf} imaging places competing demands on the sample substrate. High-\gls{na} objective-type \gls{tirf} requires thin, non-autofluorescent, optically isotropic borosilicate glass coverslips matched to the immersion oil refractive index ($n \approx \num{1.515}$) and objective working distance ($\sim$\qtyrange{0.12}{0.16}{\mm}). Conversely, standard glass coverslips exhibit \gls{rms} surface roughnesses comparable to or exceeding the $\sim$\qtyrange{1}{2}{\nm} height of nucleic acids, making single-molecule \gls{afm} topography difficult. Muscovite mica provides an atomically flat basal cleavage plane ($\RMS < \qty{0.1}{\nm}$)~\cite{micaglass}, yet mica has a higher refractive index ($n \approx \numrange{1.56}{1.60}$), is birefringent, scatters light when thick, and reduces the available working distance of a \num{1.49} \gls{na} objective.
+
+Although chemical etching protocols have been proposed to flatten glass coverslips~\cite{Chada2015}, preliminary tests in our laboratory did not yield sufficient smoothness for reliable nucleic acid imaging. Instead, we built a custom open-aperture metallic sample holder adapted to the \gls{afm} nanopositioner that supports a hybrid mica-on-coverslip assembly (Figure~\ref{fig:holder_mica}) prepared as follows:
+\begin{enumerate}
+	\item A clean circular $\varnothing$\qty{25}{\mm} borosilicate glass coverslip of $\#0$ thickness (\qtyrange{0.08}{0.12}{\mm}, chosen to leave working-distance margin for the overlying mica sheet) is glued over the central aperture of the sample holder (pre-cleaned following~\textcite{Fischer2008-ey} when required).
+	\item A thin disc of muscovite mica ($\varnothing$\qty{5}{\mm}) is mechanically cleaved with adhesive tape to an intermediate thickness thin enough to preserve optical transmission and working distance while permitting one final fresh cleavage prior to sample deposition.
+	\item The mica disc is bonded onto the center of the $\#0$ coverslip using a \gls{uv}-curable optical adhesive ($n = \num{1.52}$, MIL-A-3920, Thorlabs) and cured under \gls{uv} illumination for \qty{25}{\min}. The adhesive matches the refractive index of the glass coverslip and immersion oil ($n \approx \numrange{1.515}{1.52}$) and eliminates trapped air gaps at the glass--mica interface.
+	\item Immediately before each experiment, the upper face of the glued mica is freshly cleaved with tape to expose a clean, atomically flat surface.
+\end{enumerate}
+
+\begin{figure}[!htbp]
+	\captionsetup{justification=RaggedRight}
+	\floatbox[{\capbeside\thisfloatsetup{capbesideposition={right,top},capbesidewidth=0.5\linewidth}}]{figure}[\FBwidth]
+	{\caption[Hybrid mica-on-coverslip sample holder for correlative AFM-TIRF]{Custom open-aperture sample holder designed for the combined AFM-TIRF stage. A $\varnothing$\qty{25}{\mm} $\#0$ glass coverslip spans the central aperture, and a thin freshly cleavable mica disc is bonded onto its center with UV-curable optical adhesive matched to the refractive index of the glass.}\label{fig:holder_mica}}
+	{\includegraphics[width=0.85\linewidth]{figures/ch2_tirf/Holder_mica}}
+\end{figure}
+
+\subsection{Fluorescent calibration probes} \label{ch:probes}
+
+Because single organic dyes photobleach within seconds under continuous illumination, initial optical alignment, dual-camera co-registration, \gls{psf} mapping, and localization tests were conducted using three complementary classes of photostable fluorescent probes spanning from the micrometer down to the macromolecular scale:
+\begin{itemize}
+	\item \textbf{Fluorescently labeled \qty{1}{\um} superparamagnetic microspheres (Dynabeads\texttrademark\ MyOne\texttrademark\ Streptavidin C1, Thermo Fisher):} Cross-calibrating the bright-field \gls{cmos} and fluorescence \gls{emccd} channels requires a reference object clearly visible in both transmitted red light and \qty{488}{\nm}-excited green fluorescence. Standard $\varnothing$\qty{1.0}{\um} streptavidin-coated magnetic beads, commonly used in \gls{mt} assays~\cite{dekker}, were conjugated with biotinylated \gls{af488} (biotin--\gls{af488}) and diluted $1{:}1000$ for stock storage. Glass coverslips were functionalized with \qty{0.01}{\percent} (w/v) \gls{pll} for \qty{2}{\min}, rinsed with \qty{3}{\mL} of Milli-Q water, dried under $\ce{N2}$, and incubated with a $1{:}100$ working dilution of labeled beads.
+	\item \textbf{Sub-diffraction \qty{100}{\nm} microspheres (Tetra\-Speck\texttrademark, \qty{0.1}{\um}, Thermo Fisher):} Because \qty{1}{\um} Dynabeads exceed the optical diffraction limit by nearly fivefold, $\varnothing$\qty{100}{\nm} polystyrene microspheres doped with four well-separated fluorescent dyes (blue/green/orange/dark red) were employed as bright, photostable sub-diffraction point emitters ($d_{\mathrm{bead}} < d_{\mathrm{Rayleigh}} \approx \qty{217}{\nm}$). Coverslips pre-treated with \qty{0.01}{\percent} \gls{pll} were incubated with a $1{:}2000$ final dilution ($1{:}100$ stock dilution followed by $1{:}20$ working dilution).
+	\item \textbf{Semiconductor nanocrystals / Quantum dots (Qdot\texttrademark\ 525 Streptavidin Conjugate, Thermo Fisher):} Intermediate in size between \qty{100}{\nm} polymer beads and single organic dyes, streptavidin-conjugated $\ce{CdSe}/\ce{ZnS}$ core--shell \glspl{qdot} emitting at \qty{525}{\nm} have hydrodynamic diameters of $\sim$\qtyrange{15}{20}{\nm}, comparable to large protein complexes such as ribosomes or \gls{dnapk}. They combine high extinction coefficients and narrow symmetric emission bands with high photostability and characteristic single-emitter intermittency (blinking)~\cite{AU-Smith2012}.
+\end{itemize}
+
+\subsection{Correlated CMOS--EM-CCD imaging and spatial calibration}
+
+At the nominal magnification of $M = 100\times$ obtained with the standard $f_{\mathrm{TL}} = \qty{200}{\mm}$ tube lens, the theoretical object-plane \gls{fov} captured by each camera is given by the physical dimensions of its silicon sensor divided by magnification:
+\begin{equation}
+	\FOV = \frac{L_{\mathrm{sensor}}}{M}, \qquad p_{\mathrm{eff}} = \frac{p_{\mathrm{physical}}}{M}
+\end{equation}
+where $L_{\mathrm{sensor}}$ is the sensor width or height and $p_{\mathrm{physical}}$ is the physical pixel pitch (\qty{5.0}{\um} for the JAI \gls{cmos} and \qty{16.0}{\um} for the Andor \gls{emccd}). The resulting nominal specifications at $100\times$ magnification are summarized in Table~\ref{tab:chip_size}.
+
+\begin{table}[!htbp]
+	\centering
+	\small
+	\ra{1.25}
+	\setlength{\tabcolsep}{6pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}lcc@{}}
+			\toprule
+			\textbf{Parameter} & \textbf{Bright-field CMOS} & \textbf{Fluorescence EM-CCD} \\
+			\midrule
+			Sensor array [\unit{\px}] & \numproduct{2560 x 2048} & \numproduct{512 x 512} \\
+			Physical pixel pitch [\unit{\um}] & \num{5.0} & \num{16.0} \\
+			Active sensor size [\unit{\mm^2}] & \numproduct{12.80 x 10.24} & \numproduct{8.19 x 8.19} \\
+			Nominal FOV ($100\times$) [\unit{\um^2}] & \numproduct{128.00 x 102.40} & \numproduct{81.92 x 81.92} \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Camera sensor dimensions and theoretical fields of view at 100x]{Detector specifications and theoretical object-plane fields of view (FOV) for the bright-field CMOS and fluorescence EM-CCD cameras at nominal $100\times$ magnification ($f_{\mathrm{TL}} = \qty{200}{\mm}$).}
+	\label{tab:chip_size}
+\end{table}
+
+Because optical calibration rulings are non-fluorescent and invisible to the spectrally filtered \gls{emccd}, spatial calibration of both detectors was performed through a two-step correlated imaging protocol (Figure~\ref{fig:cal_tubelens}\textsc{a--c}). First, a stage micrometer grating with \qty{10}{\um} divisions was imaged in transmitted red light on the \gls{cmos} camera to measure its pixel scale ($\unit{\nm/\px}$) and \gls{fov} (Figure~\ref{fig:cal_tubelens}\textsc{a}). Second, immobilized \gls{af488}-labeled \qty{1}{\um} Dynabeads were imaged sequentially in bright-field transmission on the \gls{cmos} (Figure~\ref{fig:cal_tubelens}\textsc{b}) and under \qty{488}{\nm} \gls{tirf} excitation on the \gls{emccd} (Figure~\ref{fig:cal_tubelens}\textsc{c}). Comparing pairwise inter-bead distances across multiple bead patterns confirmed the concentric alignment of both sensors and yielded the calibrated pixel size and \gls{fov} of the \gls{emccd} camera. As shown in Table~\ref{tab:chip_real}, measured values at $f_{\mathrm{TL}} = \qty{200}{\mm}$ agree closely with the expected $100\times$ values ($M_{\mathrm{eff}} \approx 101\times$).
+
+\begin{table}[!htbp]
+	\centering
+	\small
+	\ra{1.25}
+	\setlength{\tabcolsep}{4.5pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}lcccc@{}}
+			\toprule
+			& \multicolumn{2}{c}{\textbf{CMOS}} & \multicolumn{2}{c}{\textbf{EM-CCD}} \\
+			\cmidrule(r){2-3} \cmidrule(l){4-5}
+			\textbf{Condition} & \shortstack{\textbf{FOV}\\$[\unit{\um^2}]$} & \shortstack{\textbf{Pixel size}\\$[\unit{\nm/\px}]$} & \shortstack{\textbf{FOV}\\$[\unit{\um^2}]$} & \shortstack{\textbf{Pixel size}\\$[\unit{\nm/\px}]$} \\
+			\midrule
+			Nominal ($100\times$) & \numproduct{128.00 x 102.40} & \num{50.0} & \numproduct{81.92 x 81.92} & \num{160.0} \\
+			Measured (\qty{200}{\mm}) & \numproduct{126.94 x 101.55} & \num{49.6} & \numproduct{81.33 x 81.33} & \num{158.8} \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Nominal versus empirically calibrated FOV and pixel size at 100x]{Comparison between nominal ($100\times$) and empirically calibrated fields of view and effective pixel sizes for the CMOS and EM-CCD cameras using the \qty{200}{\mm} tube lens.}
+	\label{tab:chip_real}
+\end{table}
+
+\subsection{Achieving Nyquist-compliant diffraction-limited sampling across tube-lens magnifications} \label{ch:tubelenses}
+
+The two cameras in our combined setup serve different roles. The \gls{cmos} detector monitors macroscopic alignment of the \gls{afm} cantilever (\qtyrange{40}{125}{\um} long) and \gls{obd} laser spot, benefiting from a wide $>$\qty{100}{\um} \gls{fov} and a fine \qty{49.6}{\nm/\px} pixel pitch. By contrast, the \gls{emccd} records single-molecule fluorescence and \gls{smlm} data, where its larger \qty{16.0}{\um} physical pixels (designed for high photon sensitivity) cause spatial undersampling at $100\times$ magnification.
+
+An optical microscope of numerical aperture $\NA$ acts as a spatial low-pass filter with Abbe's spatial-frequency cutoff $f_c = 2\,\NA/\lambda$, corresponding to the minimum transmitted spatial period $d_{\mathrm{Abbe}} = \lambda / (2\,\NA)$ (Equation~\ref{eq:abbe}; $d_{\mathrm{Abbe}} \approx \qty{177.9}{\nm}$ at $\lambda = \qty{530}{\nm}$ and \qty{176.2}{\nm} at $\lambda = \qty{525}{\nm}$ for $\NA = \num{1.49}$). According to the strict Nyquist--Shannon sampling theorem~\cite{Shannon, sampling}, reconstructing all spatial frequencies transmitted by the objective without aliasing requires an effective object-plane pixel pitch $p_{\mathrm{eff}}$ no larger than half the Abbe cutoff period:
+\begin{equation}
+	p_{\mathrm{eff}} \le \frac{d_{\mathrm{Abbe}}}{2} = \frac{\lambda}{4\,\NA}
+	\label{eq:nyquist}
+\end{equation}
+For green emission at $\lambda = \qty{530}{\nm}$ and $\NA = \num{1.49}$, Equation~\ref{eq:nyquist} directly requires $p_{\mathrm{eff}} \le \qty{88.9}{\nm/\px}$ (or $2\,p_{\mathrm{eff}} \le \qty{177.9}{\nm}$; note that even under a looser two-point Rayleigh heuristic $p_{\mathrm{eff}} \le d_{\mathrm{Rayleigh}}/2 \approx \qty{108.5}{\nm/\px}$, at least $2 \times 2$ pixels must span the central diffraction peak). At $f_{\mathrm{TL}} = \qty{200}{\mm}$, the \gls{emccd} pixel pitch of \qty{158.8}{\nm/\px} gives a Nyquist sampling limit of $2\,p_{\mathrm{eff}} = \qty{317.6}{\nm} > d_{\mathrm{Abbe}}$, meaning that spatial resolution in the fluorescence channel is limited by camera pixel size rather than by wave diffraction.
+
+In an infinity-corrected system, nominal magnification scales linearly with the focal length $f_{\mathrm{TL}}$ of the tube lens:
+\begin{equation}
+	M_{\mathrm{nom}}(f_{\mathrm{TL}}) = M_{\mathrm{obj}}\,\frac{f_{\mathrm{TL}}}{f_{\mathrm{TL,ref}}}
+	\label{eq:tubelens_scaling}
+\end{equation}
+where $M_{\mathrm{obj}} = 100$ is the nominal magnification engraved on the objective for the reference tube lens $f_{\mathrm{TL,ref}} = \qty{200}{\mm}$. Under ideal infinity-conjugate spacing, reaching $p_{\mathrm{eff}} \le \qty{88.9}{\nm/\px}$ on a \qty{16.0}{\um}-pixel sensor ($M \ge 180\times$) requires $f_{\mathrm{TL}} \ge \qty{360}{\mm}$ (or $f_{\mathrm{TL}} \gtrsim \qty{300}{\mm}$ relative to $d_{\mathrm{Rayleigh}}/2$). We therefore tested four achromatic tube lenses of focal lengths \qtylist{200;300;400;750}{\mm}, empirically calibrating the effective pixel size, \gls{fov}, and effective magnification ($M_{\mathrm{eff}} = p_{\mathrm{physical}} / p_{\mathrm{eff}}$) on both cameras using the stage micrometer and correlated Dynabead protocol (Table~\ref{tab:tubelenses} and Figure~\ref{fig:cal_tubelens}\textsc{d}). Because of the compact folded geometry beneath the elevated \gls{afm} breadboard, the physical tube-lens-to-sensor distances for the longer focal lengths had to be kept shorter than $f_{\mathrm{TL}}$ (particularly along the reflected \gls{cmos} branch). Refocusing the objective to bring the image onto sensors positioned closer than $f_{\mathrm{TL}}$ forces operation slightly outside the nominal infinity conjugate, capping magnification at $177\times$ ($M_{\mathrm{eff}} = \qty{5.0}{\um}/\qty{28.2}{\nm}$ on the \gls{cmos} and initially \qty{89.9}{\nm/\px}, \qtyproduct{46.04 x 46.04}{\um} \gls{fov} on the \gls{emccd}). Extending the \gls{emccd} camera farther back along the transmitted branch raised its effective magnification at $f_{\mathrm{TL}} = \qty{750}{\mm}$ from $177\times$ to $226\times$ (\qty{70.9}{\nm/\px}, \qtyproduct{36.29 x 36.29}{\um} \gls{fov}, still $\sim$\qty{40}{\percent} below the nominal $375\times$), while the space-constrained \gls{cmos} branch remained at $177\times$. This non-nominal conjugate geometry both underscores the need for empirical calibration at every focal length and accounts for the axial spherical aberration observed in the \gls{psf} at $226\times$ (Section~\ref{ch:psf_section}).
+
+\begin{table}[!htbp]
+	\centering
+	\footnotesize
+	\ra{1.25}
+	\setlength{\tabcolsep}{2.8pt}
+	\begin{adjustbox}{max width=\textwidth}
+		\begin{tabular}{@{}cccccccc@{}}
+			\toprule
+			& \multicolumn{3}{c}{\textbf{CMOS (\qty{5.0}{\um} px)}} & \multicolumn{4}{c}{\textbf{EM-CCD (\qty{16.0}{\um} px)}} \\
+			\cmidrule(rl){2-4} \cmidrule(l){5-8}
+			\shortstack{\textbf{$f_{\mathrm{TL}}$}\\$[\unit{\mm}]$} & \textbf{$M_{\mathrm{eff}}$} & \shortstack{\textbf{Pixel}\\$[\unit{\nm/\px}]$} & \shortstack{\textbf{FOV}\\$[\unit{\um^2}]$} & \textbf{$M_{\mathrm{eff}}$} & \shortstack{\textbf{Pixel}\\$[\unit{\nm/\px}]$} & \shortstack{\textbf{FOV}\\$[\unit{\um^2}]$} & \shortstack{\textbf{Nyquist ($2p$)}\\$/$ \textbf{Regime}} \\
+			\midrule
+			\num{200} & $101\times$ & \num{49.6} & \numproduct{126.94 x 101.55} & $101\times$ & \num{158.8} & \numproduct{81.33 x 81.33} & \qty{317.6}{\nm} (Cam.) \\
+			\num{300} & $136\times$ & \num{36.9} & \numproduct{94.55 x 75.64} & $136\times$ & \num{117.5} & \numproduct{60.15 x 60.15} & \qty{235.0}{\nm} (Cam.) \\
+			\num{400} & $153\times$ & \num{32.8} & \numproduct{83.93 x 67.14} & $153\times$ & \num{104.4} & \numproduct{53.45 x 53.45} & \qty{208.8}{\nm} (Cam.) \\
+			\num{750} & $177\times$ & \num{28.2} & \numproduct{72.16 x 57.72} & $226\times$ & \num{70.9} & \numproduct{36.29 x 36.29} & \qty{141.8}{\nm} (\textbf{Diffr.}) \\
+			\bottomrule
+		\end{tabular}
+	\end{adjustbox}
+	\caption[Calibrated magnification, pixel size, FOV, and Nyquist regime for four tube lenses]{Empirically calibrated effective magnification ($M_{\mathrm{eff}}$, ratio of physical to effective pixel size), effective pixel size, field of view (FOV), and EM-CCD Nyquist sampling period ($2\,p_{\mathrm{eff}}$, compared against Abbe's spatial-frequency cutoff $d_{\mathrm{Abbe}} = \qty{177.9}{\nm}$, i.e., $p_{\mathrm{eff}} \le \qty{88.9}{\nm/\px}$ at $\lambda = \qty{530}{\nm}$; `Cam.' = camera-limited, `Diffr.' = diffraction-limited) for four exchangeable tube lenses (\qtylist{200;300;400;750}{\mm}). On the CMOS channel ($p_{\mathrm{eff}} \le \qty{49.6}{\nm/\px}$), sampling is diffraction-limited for all four tube lenses.}
+	\label{tab:tubelenses}
+\end{table}
+
+Increasing magnification improves spatial sampling at the expense of per-pixel photon flux. In conventional epifluorescence microscopy, where the objective delivers both excitation and emission cones, image-plane irradiance obeys the classical scaling law:
+\begin{equation}
+	I_{\mathrm{image}} \propto \frac{\NA^4}{M^2}
+	\label{eq:brightness}
+\end{equation}
+In objective-type \gls{tirf}, sample excitation is set instead by the focused laser beam intensity and evanescent decay rather than $\NA^2$, while fluorescence collection efficiency scales with $\NA^2$; nevertheless, for a fixed objective, spreading the collected photons across a magnified image still reduces per-pixel irradiance strictly as $1/M^2$ when changing tube lenses. Compensating lower per-pixel brightness with higher laser power accelerates photobleaching, whereas longer exposure times reduce temporal resolution. Having exchangeable tube lenses allows us to balance this trade-off according to the experiment: the $f_{\mathrm{TL}} = \qty{200}{\mm}$ lens ($101\times$, \qtyproduct{81.33 x 81.33}{\um} \gls{emccd} \gls{fov}) maximizes photon flux per pixel for wide-field cantilever registration and correlative surveys, whereas the $f_{\mathrm{TL}} = \qty{750}{\mm}$ lens ($226\times$ on the \gls{emccd}, $p_{\mathrm{eff}} = \qty{70.9}{\nm/\px} < \qty{88.9}{\nm/\px}$, $2\,p_{\mathrm{eff}} = \qty{141.8}{\nm} < d_{\mathrm{Abbe}}$) places the \gls{emccd} inside the diffraction-limited regime for single-molecule localization while providing a \qtyproduct{36.29 x 36.29}{\um} \gls{fov} well matched to the \qtyproduct{18 x 18}{\um} maximum scan range of the \gls{afm} stage.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.74\linewidth]{figures/ch2_tirf/Calibration_tubelenses}
+	\caption[Dual-camera spatial calibration with stage micrometer and fluorescent Dynabeads]{\textbf{A.} Transmitted red-light CMOS image of a \qty{10}{\um}-pitch stage calibration grid recorded with the nominal \qty{200}{\mm} tube lens ($101\times$). \textbf{B.} Transmitted bright-field CMOS image of \qty{1}{\um} AF488-conjugated magnetic Dynabeads immobilized on a PLL-coated coverslip. \textbf{C.} Correlated TIRF fluorescence image of the same Dynabead field captured on the EM-CCD with the \qty{200}{\mm} tube lens ($101\times$). \textbf{D.} EM-CCD TIRF image of the same region recorded with the \qty{750}{\mm} tube lens, increasing effective magnification on the EM-CCD to $226\times$ (\qty{70.9}{\nm/\px}).}
+	\label{fig:cal_tubelens}
+\end{figure}
+
+\subsection{Three-dimensional PSF and optical resolution assessment} \label{ch:psf_section}
+
+To measure the resolving power and optical aberrations of the custom microscope in its diffraction-limited ($226\times$, $f_{\mathrm{TL}} = \qty{750}{\mm}$) configuration, we reconstructed its experimental three-dimensional \gls{psf}. Sub-diffraction \qty{100}{\nm} TetraSpeck microspheres immobilized on a glass coverslip were stepped axially across the focal plane in $\Delta z = \qty{0.1}{\um}$ increments using the closed-loop piezoelectric objective scanner, collecting $60$ axial planes (\qty{6.0}{\um} total axial span). At each $z$-step, $82$ consecutive frames were averaged to improve \gls{snr}. Orthogonal $XY$, $XZ$, and $YZ$ cross-sections and Gaussian intensity profiles were extracted and analyzed following the protocol of \textcite{Cole2011} (Figure~\ref{fig:psf}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.88\linewidth]{figures/ch2_tirf/PSF}
+	\caption[Experimental three-dimensional point spread function at 226x magnification]{Experimental three-dimensional point spread function (PSF) reconstructed from a $60$-plane axial stack ($\Delta z = \qty{0.1}{\um}$, $82$ averaged frames/plane) of a single \qty{100}{\nm} TetraSpeck microsphere at $226\times$ magnification ($\lambda_{\mathrm{em}} \approx \qty{525}{\nm}$, $\NA = \num{1.49}$). Orthogonal $XY$, $XZ$, and $YZ$ projections are shown alongside Gaussian intensity fits and measured full-width at half-maximum (FWHM) values compared against theoretical reference values.}
+	\label{fig:psf}
+\end{figure}
+
+Gaussian fitting of the focal-plane intensity profiles yielded lateral \gls{fwhm} values of $\FWHM_x = \qty{0.269}{\um}$ (\qty{269}{\nm}) and $\FWHM_y = \qty{0.289}{\um}$ (\qty{289}{\nm}), close to the theoretical diffraction-limited Rayleigh value of \qty{0.215}{\um} (\qty{215}{\nm} at $\lambda_{\mathrm{em}} = \qty{525}{\nm}$ and $\NA = \num{1.49}$), particularly once convolution with the finite \qty{100}{\nm} bead diameter is taken into account. Along the optical axis, the measured $\FWHM_z = \qty{1.711}{\um}$ is broader than both the \textcite{Cole2011} paraxial reference value (\qty{0.473}{\um}) and the non-paraxial oil-immersion limit (\qty{0.375}{\um}), and exhibits asymmetric axial diffraction flares in the $XZ$ and $YZ$ projections (Figure~\ref{fig:psf}). This axial asymmetry is characteristic of spherical aberration caused by operating at a shortened tube-lens-to-camera distance relative to $f_{\mathrm{TL}} = \qty{750}{\mm}$, and in correlative measurements on hybrid substrates it is further increased by the higher refractive index and birefringence of the glued mica layer~\cite{afmandstorm}. Because \gls{tirf} confines excitation to a thin interfacial layer of $\sim$\qtyrange{60}{200}{\nm}, axial \gls{psf} elongation has little practical effect on two-dimensional surface imaging, while lateral resolution remains close to the diffraction limit.
+
+\subsection{Single-fluorophore detection via quantum dot blinking} \label{ch:singlefluor}
+
+A key requirement for single-molecule experiments is the ability to detect individual nanoscale emitters above background and camera noise. To test single-fluorophore sensitivity, \qty{0.2}{\nano\Molar} streptavidin-conjugated Qdot 525 nanocrystals ($\sim$\qtyrange{15}{20}{\nm} diameter) in \qty{25}{\milli\Molar} \gls{tris}-\ce{HCl} were immobilized at low surface density on a \gls{pll}-treated coverslip and imaged under \gls{tirf} illumination at $226\times$ magnification (\qty{30}{\mW} laser power).
+
+Individual semiconductor nanocrystals undergo stochastic photoionization transitions between bright radiative (ON) states and non-radiative charged (OFF) states, a characteristic single-emitter behavior known as fluorescence intermittency or \emph{blinking}~\cite{AU-Smith2012}. Measuring the average intensity within a square region around a single diffraction-limited spot revealed discrete step transitions among three distinct intensity levels corresponding to $0$ (background), $1$, and $2$ colocalized \glspl{qdot} emitting within the same diffraction-limited Airy disk (Figure~\ref{fig:blinking}). Observing well-defined single-emitter steps confirms that the custom \gls{tirf} setup provides sufficient photon collection efficiency and low noise for single-molecule fluorescence detection.
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.82\linewidth]{figures/ch2_tirf/qdot_blinking}
+	\caption[Quantized fluorescence blinking trace demonstrating single-emitter sensitivity]{Time-resolved fluorescence intensity trajectory integrated over a single diffraction-limited emission spot containing two colocalized Qdot 525 nanocrystals ($226\times$ magnification). Discrete intensity levels correspond to $0$ (both OFF), $1$ (one ON, one OFF), and $2$ (both ON) active quantum emitters, demonstrating single-fluorophore sensitivity.}
+	\label{fig:blinking}
+\end{figure}
+
+\subsection{Sub-diffraction nanoscopy via SMLM}
+
+\gls{smlm} overcomes the diffraction limit by separating the emission of nearby fluorophores in time: when only a single emitter within a diffraction-limited region is active during a given frame, fitting its two-dimensional \gls{psf} locates its centroid with an uncertainty that, in the ideal photon shot-noise limit, scales as $\sigma_{xy} \approx s / \sqrt{N}$, where $s$ is the standard deviation of the \gls{psf} and $N$ is the number of collected photons (with high-gain \gls{emccd} multiplication noise $F \approx \sqrt{2}$ introducing an additional factor of $\sim\sqrt{2}$, alongside finite pixel-size and background terms)~\cite{smlm, storm, MOOMAW2013243}.
+
+To test sub-diffraction localization on our setup, we recorded a $4400$-frame \gls{tirf} movie ($\sim$\qty{10}{\min} total acquisition) of the blinking Qdot 525 sample at $226\times$ magnification (\qty{70.9}{\nm/\px}). Consecutive frames were averaged in non-overlapping blocks of $4$ frames (yielding $1100$ averaged frames) to increase per-frame photon counts and \gls{snr} during active ON periods, and emitter centroids were localized using the ThunderSTORM plugin in Fiji~\cite{imagej} (Figure~\ref{fig:storm}\textsc{a}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.76\linewidth]{figures/ch2_tirf/storm}
+	\caption[Sub-diffraction SMLM reconstruction of blinking quantum dot pairs]{\textbf{A.} Time-averaged wide-field TIRF image ($4400$ frames at $226\times$ magnification, green) overlaid with emitter centroids reconstructed by ThunderSTORM single-molecule localization microscopy (red). \textbf{Top-right:} Pair of emitters separated by $d = \qty{233}{\nm}$, slightly above the \qty{215}{\nm} Rayleigh diffraction limit, where two partially overlapping emission lobes are already visible. \textbf{Bottom-right:} Pair of colocalized emitters (whose three-state blinking trace is shown in Figure~\ref{fig:blinking}) appearing as a single symmetric diffraction-limited spot in wide-field TIRF, resolved into two distinct quantum dots separated by $d = \qty{90}{\nm}$ using SMLM.}
+	\label{fig:storm}
+\end{figure}
+
+As shown in the zoomed panels of Figure~\ref{fig:storm}, two emitters separated by $d = \qty{233}{\nm}$ (top-right panel), slightly above the $\sim$\qty{215}{\nm} Rayleigh limit, already appear as an elongated double-lobed spot whose individual positions are refined by \gls{smlm}. For the colocalized spot analyzed in Figure~\ref{fig:blinking} (bottom-right panel of Figure~\ref{fig:storm}), the time-averaged wide-field image shows a single round diffraction-limited spot, whereas blinking localization with ThunderSTORM resolves two individual \glspl{qdot} separated by $d = \qty{90}{\nm}$, more than twofold below the classical diffraction limit.
+
+\section{Discussion} \label{sec:tirf_discussion}
+
+In this chapter, we engineered and calibrated an open-top objective-type \gls{tirf} microscope tailored specifically for integration with a top-mounted single-molecule \gls{afm}. Routing a spatially filtered, circularly polarized \qty{488}{\nm} laser beam through a micrometer-driven \gls{bfp} translation slider enables reproducible switching between epifluorescence, HILO, and shallow evanescent illumination (from $d_{\min} \approx \qty{58}{\nm}$ at $\theta_{\max} \approx \ang{79.6}$ up to $\sim$\qty{420}{\nm} just above $\theta_c \approx \ang{61.6}$) while keeping the upper specimen space completely unobstructed.
+
+Dual-camera detection pairing the wide-field bright-field \gls{cmos} sensor (\qtyproduct{126.94 x 101.55}{\um} \gls{fov} at $101\times$) with a mechanically decoupled, liquid-cooled back-illuminated \gls{emccd} (\qty{-80}{\degreeCelsius}, cooling fan disabled) eliminates internal fan vibrations without sacrificing photon sensitivity. Evaluating four exchangeable tube lenses revealed an essential engineering trade-off imposed by the folded detection path beneath the elevated \gls{afm} breadboard: keeping the lens-to-sensor spacing shorter than $f_{\mathrm{TL}} = \qty{750}{\mm}$ operates slightly outside the nominal infinity conjugate, lowering effective \gls{emccd} magnification by $\sim$\qty{40}{\percent} ($226\times$ vs.\ $375\times$, yielding $p_{\mathrm{eff}} = \qty{70.9}{\nm/\px}$ and a \qtyproduct{36.29 x 36.29}{\um} \gls{fov}) and introducing measurable axial spherical aberration ($\FWHM_z = \qty{1.711}{\um}$). Nevertheless, because evanescent excitation optically sections the sample within $\sim$\qtyrange{60}{200}{\nm} of the substrate, axial \gls{psf} elongation does not degrade lateral performance: $f_{\mathrm{TL}} = \qty{750}{\mm}$ places the \gls{emccd} cleanly within the strict Nyquist diffraction-limited regime ($2\,p_{\mathrm{eff}} = \qty{141.8}{\nm} < d_{\mathrm{Abbe}} = \qty{177.9}{\nm}$) with near-diffraction-limited lateral resolution ($\FWHM_x = \qty{269}{\nm}$, $\FWHM_y = \qty{289}{\nm}$).
+
+Combining this \gls{emccd} detection sensitivity (validated via quantized three-level blinking of colocalized Qdot 525 nanocrystals) with ThunderSTORM localization resolved emitters separated by \qty{90}{\nm}, confirming sub-diffraction single-molecule performance. Having established the inverted optical platform and its hybrid \gls{uv}-bonded mica-on-coverslip sample holder, Chapter~\ref{ch:afm} addresses the mechanical, electronic, and acoustic integration of the single-molecule \gls{amafm} system onto this platform.
