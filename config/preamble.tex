@@ -1,3 +1,8 @@
+% =============================================================================
+% Document Preamble — Correlative AFM-TIRF Microscopy PhD Thesis
+% =============================================================================
+
+% --- Compatibility, languages & typography -----------------------------------
 \usepackage{scrhack}
 \usepackage{polyglossia}
 \setmainlanguage{english}
@@ -5,25 +10,17 @@
 \usepackage{microtype}
 \usepackage{ragged2e}
 \setlength{\emergencystretch}{1.8em}
+
+% --- Mathematics & custom notation -------------------------------------------
 \usepackage{amsmath, amsthm, amssymb}
-\newcommand{\mli}[1]{\mathrm{#1}}
 \newcommand{\NA}{\mathrm{NA}}
 \newcommand{\SNR}{\mathrm{SNR}}
 \newcommand{\QE}{\mathrm{QE}}
 \newcommand{\FOV}{\mathrm{FOV}}
 \newcommand{\FWHM}{\mathrm{FWHM}}
 \newcommand{\RMS}{\mathrm{RMS}}
-%%%%%%%%%%%% DATA %%%%%%%%%%%%%%%
-\title{
-	{Correlative AFM-TIRF microscopy for the study of biological macromolecules}\\
-	{\large CNB-CSIC}\\
-	{\large Autonomous University of Madrid}
-}
-\author{Mikel Marín Baquero}
-\date{2024}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%%%%%%%%%%%%%% FIGURAS %%%%%%%%%%
+% --- Figures, tables & float placement ---------------------------------------
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -31,7 +28,6 @@
 \usepackage[section,below]{placeins}
 \graphicspath{{./}{figures/}}
 
-% Allow figures and tables to place naturally inline without queue jamming
 \renewcommand{\topfraction}{0.90}
 \renewcommand{\bottomfraction}{0.85}
 \renewcommand{\textfraction}{0.07}
@@ -39,30 +35,31 @@
 \setcounter{topnumber}{3}
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{adjustbox}
+\newcommand{\ra}[1]{\renewcommand{\arraystretch}{#1}}
+
+% --- Scientific units & chemical formulas ------------------------------------
 \usepackage{siunitx}
 \sisetup{
 	range-phrase = \text{--},
-	range-units=single,
-	product-units=power,
+	range-units = single,
+	product-units = power,
 	uncertainty-mode = separate,
 	separate-uncertainty-units = single
 }
 \DeclareSIUnit\angstrom{\text{\AA}}
 \DeclareSIUnit\bp{bp}
 \DeclareSIUnit\Da{Da}
-\DeclareSIUnit\pixel{px}
 \DeclareSIUnit\px{px}
-\DeclareSIUnit\molar{\mole\per\cubic\deci\metre}
 \DeclareSIUnit\Molar{M}
 \DeclareSIUnit\uM{\micro\Molar}
 
 \usepackage[version=4]{mhchem}
-%%%%%%%%%%%% ESTILO %%%%%%%%%%%%%
-\usepackage{booktabs}
-\usepackage{tabularx}
-\newcommand{\ra}[1]{\renewcommand{\arraystretch}{#1}}
-\usepackage{adjustbox}
+
+% --- Page layout, running headers & table of contents ------------------------
 \usepackage[automark,headsepline]{scrlayer-scrpage}
 \addtokomafont{disposition}{\rmfamily}
 
@@ -71,17 +68,17 @@
 	raggedentrytext=true
 ]{tocline}{part,chapter,section,subsection,subsubsection,figure,table}
 
-%%%%%%%%%%%%%% REFERENCIAS %%%%%%%%%%%%%%%%%
+% --- Bibliography (BibLaTeX + Biber) -----------------------------------------
 \usepackage[hyphens]{url}
 \usepackage[
-backend=biber,
-url=false,
-eprint=false,
-isbn=false,
-sorting=none,
-maxcitenames=1,
-citestyle=numeric-comp,
-citetracker=true
+	backend=biber,
+	url=false,
+	eprint=false,
+	isbn=false,
+	sorting=none,
+	maxcitenames=1,
+	citestyle=numeric-comp,
+	citetracker=true
 ]{biblatex}
 \setcounter{biburllcpenalty}{7000}
 \setcounter{biburlucpenalty}{8000}
@@ -90,12 +87,12 @@ citetracker=true
 \addbibresource{bibliography/references.bib}
 \AtEveryBibitem{\clearfield{language}\clearlist{language}}
 
+% --- Hyperlinks, PDF metadata & acronyms -------------------------------------
 \usepackage[
 	hidelinks,
 	pdftitle={Correlative AFM-TIRF microscopy for the study of biological macromolecules},
-	pdfauthor={Mikel Marín Baquero}
+	pdfauthor={Mikel Marin-Baquero},
+	pdfsubject={PhD Thesis --- Universidad Autónoma de Madrid / CNB-CSIC}
 ]{hyperref}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \input{config/acronyms}
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
