@@ -1,0 +1,247 @@
+\documentclass[border=6pt]{standalone}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, decorations.pathmorphing, shadings}
+
+\sisetup{
+	range-phrase = \text{--},
+	range-units = single
+}
+
+\definecolor{glassFill}{HTML}{DCEBF5}
+\definecolor{glassEdge}{HTML}{4A7C9B}
+\definecolor{oilFill}{HTML}{FEF3C7}
+\definecolor{oilEdge}{HTML}{D97706}
+\definecolor{beamBlue}{HTML}{0EA5E9}
+\definecolor{evanBlue}{HTML}{38BDF8}
+\definecolor{molStroke}{HTML}{1E293B}
+\definecolor{donorActive}{HTML}{10B981}
+\definecolor{donorPale}{HTML}{A7F3D0}
+\definecolor{labelGray}{HTML}{475569}
+\definecolor{hiloTeal}{HTML}{0F766E}
+\definecolor{tirfGold}{HTML}{D97706}
+
+\tikzset{
+	fluorGlowGreen/.style={
+		draw=donorActive!80!black, line width=0.45pt,
+		shading=radial, inner color=donorActive!40!white, outer color=donorActive
+	},
+	fluorInactiveG/.style={
+		draw=donorActive!55, line width=0.45pt, fill=donorPale!75
+	},
+	rayArrow/.style={-{Stealth[length=4.4pt, width=3.4pt]}, line width=0.9pt},
+	thinArrow/.style={-{Stealth[length=3.6pt, width=2.8pt]}, line width=0.65pt},
+	dimArrow/.style={{Stealth[length=3.4pt]}-{Stealth[length=3.4pt]}, line width=0.65pt},
+	wavyRay/.style={
+		->, >=Stealth, line width=0.65pt,
+		decorate, decoration={snake, amplitude=0.8pt, segment length=3.8pt, post length=3pt}
+	}
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% PANEL A: Epifluorescence vs TIRF illumination (x = 0.15 .. 7.20)
+% =====================================================================
+\node[anchor=west, font=\bfseries\large] at (-0.42, 3.12) {A};
+
+% --- Subpanel A1: Epifluorescence (x = 0.15 .. 2.95) ---
+\node[anchor=center, font=\bfseries\normalsize] at (1.55, 3.12) {Epifluorescence};
+
+\fill[white] (0.15, 0.00) rectangle (2.95, 2.75);
+\fill[glassFill] (0.15, -1.55) rectangle (2.95, 0.00);
+\fill[beamBlue!30] (0.65, -1.55) rectangle (1.85, 2.75);
+\draw[rayArrow, beamBlue!85!black] (0.90, -1.55) -- (0.90, 0.90);
+\draw[beamBlue!85!black, line width=0.9pt] (0.90, 0.90) -- (0.90, 2.72);
+\draw[rayArrow, beamBlue!85!black] (1.60, -1.55) -- (1.60, 0.90);
+\draw[beamBlue!85!black, line width=0.9pt] (1.60, 0.90) -- (1.60, 2.72);
+\draw[glassEdge, line width=1.05pt] (0.15, 0.00) -- (2.95, 0.00);
+\draw[glassEdge!55, line width=0.5pt] (0.15, -1.55) -- (2.95, -1.55);
+
+\node[anchor=west, align=left, font=\scriptsize, text=labelGray!95!black]
+	at (1.98, 2.42) {Buffer\\[-1pt]($n_2$)};
+\node[anchor=west, align=left, font=\scriptsize, text=labelGray!95!black]
+	at (1.98, -1.24) {Glass\\[-1pt]($n_1$)};
+
+\foreach \fx/\fy/\dx in {0.96/0.34/-0.42, 1.56/0.38/0.42, 0.90/1.18/-0.40, 1.54/1.52/0.42, 1.02/2.08/-0.40, 1.62/2.18/0.42}{
+	\fill[donorActive!20] (\fx, \fy) circle[radius=6.8pt];
+	\draw[wavyRay, donorActive!90!black] (\fx, \fy) -- ({\fx + \dx}, \fy);
+	\shade[fluorGlowGreen] (\fx, \fy) circle[radius=3.5pt];
+}
+\node[anchor=center, font=\scriptsize, text=molStroke] at (1.55, -1.82) {Bulk background};
+
+% --- Subpanel A2: TIRF (x = 3.35 .. 7.20) ---
+\node[anchor=center, font=\bfseries\normalsize] at (5.28, 3.12) {TIRF};
+
+\fill[white] (3.35, 0.00) rectangle (7.20, 2.75);
+\shade[bottom color=evanBlue!42, top color=white] (3.35, 0.00) rectangle (7.20, 1.18);
+\fill[glassFill] (3.35, -1.55) rectangle (7.20, 0.00);
+
+\begin{scope}
+	\clip (3.35, -1.55) rectangle (7.20, 0.00);
+	\fill[beamBlue!46]
+		(2.29, -1.55) -- (4.42, 0.00) -- (4.98, 0.00) -- (2.85, -1.55) -- cycle;
+	\fill[beamBlue!46]
+		(4.42, 0.00) -- (6.55, -1.55) -- (7.11, -1.55) -- (4.98, 0.00) -- cycle;
+	\draw[rayArrow, beamBlue!85!black] (3.35, -0.98) -- (4.05, -0.472);
+	\draw[beamBlue!85!black, line width=0.9pt] (4.05, -0.472) -- (4.70, 0.00);
+	\draw[rayArrow, beamBlue!85!black] (4.70, 0.00) -- (5.85, -0.836);
+	\draw[beamBlue!85!black, line width=0.9pt] (5.85, -0.836) -- (6.83, -1.55);
+\end{scope}
+\draw[glassEdge, line width=1.05pt] (3.35, 0.00) -- (7.20, 0.00);
+\draw[glassEdge!55, line width=0.5pt] (3.35, -1.55) -- (7.20, -1.55);
+
+\draw[densely dashed, labelGray, line width=0.65pt] (4.70, -1.18) -- (4.70, 0.36);
+\draw[labelGray!90!black, line width=0.68pt] (4.70, -0.70) arc[start angle=-90, end angle=-144, radius=0.70];
+\node[anchor=east, font=\scriptsize, text=molStroke, inner sep=1pt] at (4.62, -1.03) {$\theta_1 > \theta_c$};
+
+\node[anchor=center, font=\scriptsize, text=labelGray!90!black] at (4.70, -1.37) {Glass ($n_1$)};
+\node[anchor=east, font=\scriptsize, text=labelGray!90!black] at (7.08, 2.52) {Buffer ($n_2 < n_1$)};
+
+% Evanescent depth bracket with horizontal end ticks (arrow left of text)
+\draw[glassEdge!90!black, line width=0.75pt] (5.70, 1.15) -- (5.88, 1.15);
+\draw[glassEdge!90!black, line width=0.75pt] (5.70, 0.00) -- (5.88, 0.00);
+\draw[dimArrow, glassEdge!90!black] (5.79, 0.00) -- (5.79, 1.15);
+\node[anchor=west, align=left, font=\scriptsize, text=glassEdge!90!black, inner sep=1pt]
+	at (5.92, 0.58) {Evanescent\\[-1pt]field};
+
+% Excited surface fluorophores ONLY
+\fill[donorActive!22] (3.98, 0.34) circle[radius=7.0pt];
+\draw[wavyRay, donorActive!90!black] (3.84, 0.34) -- (3.44, 0.34);
+\shade[fluorGlowGreen] (3.98, 0.34) circle[radius=3.5pt];
+
+\fill[donorActive!22] (5.14, 0.36) circle[radius=7.0pt];
+\draw[wavyRay, donorActive!90!black] (5.28, 0.36) -- (5.60, 0.36);
+\shade[fluorGlowGreen] (5.14, 0.36) circle[radius=3.5pt];
+
+\foreach \fx/\fy in {3.86/1.55, 4.55/1.94, 5.26/1.48, 5.82/2.12, 4.20/2.30}{
+	\filldraw[fluorInactiveG] (\fx, \fy) circle[radius=3.3pt];
+}
+\node[anchor=center, font=\scriptsize, text=molStroke] at (5.28, -1.82) {Surface-selective excitation};
+
+% Vertical panel separator
+\draw[labelGray!25, line width=0.6pt] (7.50, -1.90) -- (7.50, 3.25);
+
+% =====================================================================
+% PANEL B: Objective-type TIRF via BFP lateral translation (shifted x=8.05)
+% Optical axis x_0 = 2.75; BFP at y = -0.68; Lens at y = 0.65; Interface y = 1.65
+% Radii: r_c = 1.65 (60.1 deg), r_T = 1.98 (64.4 deg), r_max = 2.25
+% =====================================================================
+\begin{scope}[shift={(8.05, 0)}]
+	\node[anchor=west, font=\bfseries\large] at (-0.25, 3.12) {B};
+	\node[anchor=center, font=\bfseries\normalsize] at (3.45, 3.12) {Objective-type TIRF via BFP shift};
+
+	% Upper sample layers (local x = 0.25 .. 5.25; optical axis x0 = 2.75)
+	\fill[white] (0.25, 1.65) rectangle (5.25, 2.75);
+	\shade[bottom color=evanBlue!38, top color=white] (2.05, 1.65) rectangle (3.45, 2.18);
+	\fill[glassFill] (0.25, 1.32) rectangle (5.25, 1.65);
+	\fill[oilFill, fill opacity=0.65] (0.25, 0.92) rectangle (5.25, 1.32);
+
+	\draw[glassEdge, line width=0.95pt] (0.25, 1.65) -- (5.25, 1.65);
+	\draw[glassEdge!70, line width=0.6pt] (0.25, 1.32) -- (5.25, 1.32);
+	\draw[oilEdge!55, line width=0.5pt] (0.25, 0.92) -- (5.25, 0.92);
+
+	% Schematic biconvex high-NA objective lens centered at (2.75, 0.65), half-width 2.25
+	\draw[draw=glassEdge, line width=0.85pt, fill=glassFill!78]
+		(0.50, 0.65) .. controls (1.50, 0.92) and (4.00, 0.92) .. (5.00, 0.65)
+		.. controls (4.00, 0.38) and (1.50, 0.38) .. (0.50, 0.65) -- cycle;
+
+	% Optical axis (x0 = 2.75, stops cleanly before bottom dimension labels)
+	\draw[densely dashed, labelGray!75, line width=0.6pt] (2.75, -1.78) -- (2.75, 2.72);
+
+	% -----------------------------------------------------------------
+	% BFP pupil bar at y = -0.68 (r_max = 2.25 -> x = 0.50 .. 5.00)
+	% Zones: |r| < r_c (1.65) -> x = 1.10 .. 4.40 (EPI/HILO); TIRF annulus outside
+	% -----------------------------------------------------------------
+	\fill[tirfGold!26] (0.50, -0.76) rectangle (1.10, -0.60);
+	\fill[tirfGold!26] (4.40, -0.76) rectangle (5.00, -0.60);
+	\fill[hiloTeal!14] (1.10, -0.76) rectangle (4.40, -0.60);
+	\draw[labelGray!80, line width=0.7pt] (0.50, -0.76) rectangle (5.00, -0.60);
+	\draw[tirfGold!90!black, line width=0.75pt] (1.10, -0.80) -- (1.10, -0.56);
+	\draw[tirfGold!90!black, line width=0.75pt] (4.40, -0.80) -- (4.40, -0.56);
+	\fill[labelGray] (2.75, -0.68) circle[radius=1.3pt];
+
+	% -----------------------------------------------------------------
+	% REFERENCE REGIMES: EPI (r=0) and HILO (0 < r < r_c)
+	% -----------------------------------------------------------------
+	% EPI (r = 0, x = 2.75) continuing straight up into buffer
+	\draw[thinArrow, labelGray!85] (2.75, 1.65) -- (2.75, 2.66);
+	\node[anchor=south east, font=\scriptsize, text=labelGray!90!black, inner sep=1pt]
+		at (2.68, 2.46) {EPI};
+
+	% HILO (r_H = 0.78 -> x_BFP = 1.97; hits y=1.65 at x=2.75, refracts into buffer)
+	\draw[densely dashed, hiloTeal, line width=0.75pt] (1.97, -0.68) -- (1.97, 0.65) -- (2.75, 1.65);
+	\draw[densely dashed, thinArrow, hiloTeal] (2.75, 1.65) -- (3.85, 2.62);
+	\fill[hiloTeal] (1.97, -0.68) circle[radius=1.3pt];
+	\node[anchor=west, font=\scriptsize, text=hiloTeal, inner sep=1pt] at (3.90, 2.52) {HILO};
+
+	% -----------------------------------------------------------------
+	% ACTIVE TIRF BEAM (focused at r = 1.98 -> x_BFP = 0.77 in TIRF annulus)
+	% Incident at theta_1 > theta_c, TIR reflection to +r (x_BFP = 4.73)
+	% -----------------------------------------------------------------
+	% Active TIRF focusing cone cleanly above y = -1.18 so bottom dimension stays clear
+	\fill[beamBlue!32] (0.60, -1.16) -- (0.94, -1.16) -- (0.77, -0.68) -- cycle;
+	\draw[rayArrow, beamBlue!85!black] (0.77, -1.20) -- (0.77, -0.78);
+
+	% Beam bundle through objective lens (narrow waist at BFP, collimated after lens)
+	\fill[beamBlue!35]
+		(0.77, -0.68) -- (0.67, 0.65) -- (2.60, 1.65) -- (2.90, 1.65) -- (0.87, 0.65) -- cycle;
+	\fill[beamBlue!35]
+		(2.60, 1.65) -- (4.63, 0.65) -- (4.73, -0.68) -- (4.83, 0.65) -- (2.90, 1.65) -- cycle;
+
+	% Central ray arrows for TIRF excitation and symmetric return
+	\draw[beamBlue!90!black, line width=0.95pt] (0.77, -0.68) -- (0.77, 0.65);
+	\draw[rayArrow, beamBlue!90!black] (0.77, 0.65) -- (1.90, 1.21);
+	\draw[beamBlue!90!black, line width=0.95pt] (1.90, 1.21) -- (2.75, 1.65);
+	\draw[rayArrow, beamBlue!90!black] (2.75, 1.65) -- (3.92, 1.07);
+	\draw[beamBlue!90!black, line width=0.95pt] (3.92, 1.07) -- (4.73, 0.65) -- (4.73, -0.68);
+	\draw[rayArrow, beamBlue!85!black] (4.73, -0.68) -- (4.73, -1.08);
+	\fill[beamBlue!90!black] (0.77, -0.68) circle[radius=1.5pt];
+	\fill[beamBlue!90!black] (4.73, -0.68) circle[radius=1.5pt];
+
+	% TIR reflection angle theta_1 in completely unobstructed right oil/glass sector
+	\draw[beamBlue!85!black, line width=0.7pt] (2.75, 1.05) arc[start angle=-90, end angle=-27, radius=0.60];
+	\node[anchor=west, font=\scriptsize, text=molStroke, inner sep=0.5pt] at (2.81, 1.28) {$\theta_1$};
+	\node[anchor=south, font=\scriptsize\bfseries, text=beamBlue!85!black] at (2.75, 1.72) {TIRF};
+
+	% -----------------------------------------------------------------
+	% BFP ZONE & RADIAL DIMENSION LABELS (below y = -0.80, unobstructed)
+	% -----------------------------------------------------------------
+	\node[anchor=south, font=\scriptsize, text=hiloTeal] at (1.54, -0.57) {HILO};
+	\node[anchor=south, font=\scriptsize, text=labelGray!90!black,
+	      fill=white, fill opacity=0.88, text opacity=1, inner sep=0.5pt] at (2.75, -0.55) {EPI};
+	\node[anchor=south, font=\scriptsize, text=tirfGold!90!black,
+	      fill=white, fill opacity=0.88, text opacity=1, inner sep=0.4pt] at (0.77, -0.54) {TIRF};
+	\node[anchor=south, font=\scriptsize, text=tirfGold!90!black,
+	      fill=white, fill opacity=0.88, text opacity=1, inner sep=0.4pt] at (4.73, -0.54) {TIRF};
+
+	% Left dimension: beam radial offset r = f_obj n1 sin theta_1 (cleanly left of axis x=2.75)
+	\draw[labelGray!65, line width=0.5pt] (0.77, -0.80) -- (0.77, -1.52);
+	\draw[dimArrow, beamBlue!85!black] (0.77, -1.40) -- (2.75, -1.40);
+	\node[anchor=north, font=\scriptsize, text=beamBlue!85!black, inner sep=1.5pt]
+		at (1.55, -1.44) {$r = f_{\mathrm{obj}}\,n_1\sin\theta_1$};
+
+	% Right dimensions: r_c = f_obj n2 and r_max = f_obj NA (arrows unobstructed!)
+	\draw[labelGray!65, line width=0.5pt] (4.40, -0.80) -- (4.40, -1.26);
+	\draw[labelGray!65, line width=0.5pt] (5.00, -0.80) -- (5.00, -1.80);
+	\draw[dimArrow, tirfGold!90!black] (2.75, -1.16) -- (4.40, -1.16);
+	\node[anchor=north, font=\scriptsize, text=tirfGold!90!black, inner sep=1.5pt]
+		at (3.58, -1.19) {$r_c = f_{\mathrm{obj}}\,n_2$};
+
+	\draw[dimArrow, labelGray] (2.75, -1.72) -- (5.00, -1.72);
+	\node[fill=white, inner sep=1pt, font=\scriptsize, text=labelGray]
+		at (3.88, -1.72) {$r_{\max} = f_{\mathrm{obj}}\,\mathrm{NA}$};
+
+	% Exterior Right Margin Layer Labels (x >= 5.38)
+	\node[anchor=west, align=left, font=\scriptsize, text=labelGray!95!black] at (5.36, 2.22) {Buffer ($n_2$)};
+	\node[anchor=west, align=left, font=\scriptsize, text=glassEdge!95!black] at (5.36, 1.49) {Coverslip ($n_1$)};
+	\node[anchor=west, align=left, font=\scriptsize, text=oilEdge!85!black] at (5.36, 1.12) {Oil ($n_1$)};
+	\node[anchor=west, align=left, font=\scriptsize, text=glassEdge!95!black] at (5.36, 0.65) {Objective ($f_{\mathrm{obj}}$)};
+	\node[anchor=west, align=left, font=\scriptsize\bfseries, text=labelGray!95!black] at (5.36, -0.68) {BFP};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

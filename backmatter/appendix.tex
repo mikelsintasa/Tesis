@@ -1,0 +1,27 @@
+\chapter{Supplementary Instrumentation and Biochemical Protocols}
+\chaptermark{Supplementary Instrumentation and Protocols}
+\label{app:supplementary}
+
+\section{Optical instrument control interfaces} \label{app:software}
+
+To prevent acoustic, thermal, and mechanical perturbations during correlative single-molecule experiments, optical image acquisition and precision focusing are controlled remotely from a workstation outside the acoustic enclosure (Figure~\ref{fig:camera_software}).
+
+\begin{figure}[!htbp]
+	\centering
+	\includegraphics[width=0.86\linewidth]{figures/appendix/Software}
+	\caption[Graphical user interfaces for remote dual-camera and piezo-focus control]{Graphical user interfaces for remote operation of the optical platform: custom LabVIEW control panel (left) integrating live CMOS display, image orientation controls, TIRF mode selection, and sub-micrometric piezoelectric objective stepping, alongside Andor SOLIS software (right) for quantitative EM-CCD fluorescence acquisition.}
+	\label{fig:camera_software}
+\end{figure}
+
+Three complementary software interfaces manage the inverted optical platform:
+\begin{itemize}
+	\item \textbf{Custom LabVIEW control suite:} Developed by Maite Arranz, this panel acquires live bright-field video streams from the JAI \gls{cmos} camera with real-time image flip/rotation transformations calibrated to match the \gls{afm} raster orientation, steps the closed-loop piezoelectric objective focus actuator in selectable increments of \qtylist[list-units=single]{1;0.5;0.1;0.05;0.01}{\um}, and interfaces with basic \gls{emccd} acquisition parameters.
+	\item \textbf{Andor SOLIS acquisition suite:} Quantitative fluorescence time-lapse stacks and axial $z$-scans from the cooled back-illuminated \gls{emccd} (\qty{-80}{\degreeCelsius}) are acquired in Andor SOLIS, managing horizontal readout rate, pre-amplifier gain, and EM gain ($G = \num{100}$) before exporting uncompressed 16-bit \texttt{.tiff} sequences for quantitative analysis in Fiji/ImageJ~\cite{imagej}.
+	\item \textbf{Coarse focus and illumination shutter:} Coarse objective vertical positioning runs through Thorlabs actuator software, while the \qty{488}{\nm} laser beam shutter is operated via an external hardware switch compatible with direct LabVIEW integration.
+\end{itemize}
+
+\section{Expression and purification of recombinant human APLF} \label{app:aplf_purification}
+
+Full-length recombinant human \gls{aplf} (employed in Section~\ref{ch:APLF}) was expressed and purified in the group of Prof.~Óscar Llorca (CNIO) as reported in~\textcite{papersara}. Briefly, full-length human \gls{aplf} carrying an N-terminal cleavable Twin-Strep-tag and a C-terminal $8\times$His-tag was expressed in High Five\texttrademark\ insect cells infected at a \gls{moi} of \num{2} and harvested after \qty{60}{\hour} at \qty{26}{\degreeCelsius}.
+
+Cells were homogenized in ice-cold lysis buffer (\qty{50}{\milli\Molar} \gls{hepes}, pH \num{8.0}, \qty{500}{\milli\Molar} \ce{NaCl}, \qty{10}{\percent} (w/v) glycerol, \qty{0.5}{\milli\Molar} \gls{tcep}) supplemented with \gls{edta}-free protease inhibitor cocktail (Roche) and TURBO\texttrademark\ DNase (Life Technologies). After \qty{20}{\min} incubation on ice, the lysate was clarified by ultracentrifugation at \qty{50000}{rpm} for \qty{60}{\min}, passed through a \qty{0.45}{\um} syringe filter, and loaded onto a \ce{Co^{2+}}-charged Talon\textregistered\ \gls{imac} resin (Clontech) pre-equilibrated in lysis buffer. Following washes with \qty{5}{\milli\Molar} imidazole, bound protein was eluted in lysis buffer containing \qty{300}{\milli\Molar} imidazole and \qty{1}{\Molar} \ce{NaCl}. Fractions enriched in \gls{aplf} (verified by \gls{sdspage}) were pooled, applied to a Strep-Tactin\textregistered XT cartridge (IBA Lifesciences), and eluted with \qty{50}{\milli\Molar} biotin. Following cleavage of the Twin-Strep-tag, concentrated fractions were polished on a HiLoad 26/60 Superdex 200 \gls{sec} column (Cytiva) equilibrated in storage buffer (\qty{50}{\milli\Molar} \gls{hepes}, pH \num{8.0}, \qty{250}{\milli\Molar} \ce{NaCl}, \qty{10}{\percent} (w/v) glycerol, \qty{0.5}{\milli\Molar} \gls{tcep}), flash-frozen in liquid nitrogen, and stored at \qty{-80}{\degreeCelsius}.

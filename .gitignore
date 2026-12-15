@@ -1,0 +1,47 @@
+# Build artifacts
+/build/
+/main.pdf
+/Main.pdf
+
+# LaTeX / TeX auxiliary files
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.xdv
+*.dvi
+*.ps
+*.nav
+*.snm
+*.vrb
+*.synctex.gz
+*.synctex(busy)
+
+# Bibliography (Biber / BibTeX)
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+
+# Glossaries / Acronyms (makeglossaries / xindy / makeindex)
+*.acn
+*.acr
+*.alg
+*.glo
+*.gls
+*.glg
+*.ist
+*.xdy
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

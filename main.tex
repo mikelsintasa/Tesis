@@ -1,0 +1,36 @@
+\documentclass[12pt, b5paper, headheight=60pt, listof=totoc, bibliography=totoc]{scrbook}
+
+\input{config/preamble}
+
+\begin{document}
+\hyphenation{mo-le-cu-les bio-mol-e-cules mac-ro-mol-e-cules bio-mac-ro-mol-e-cules}
+	\input{frontmatter/titlepage}
+	\frontmatter
+	\input{frontmatter/abstract}
+	\tableofcontents
+	\mainmatter
+	\part{Introduction and Objectives}
+	\input{chapters/01_introduction}
+	\input{chapters/01_objectives}
+	\part{Development of a Correlative AFM--TIRF Microscope}
+	\input{chapters/02_tirf_microscope}
+	\input{chapters/03_afm_integration}
+	\input{chapters/04_correlative_imaging}
+	\part{Single-Molecule AFM Study of Human Ku70/80 in NHEJ}
+	\input{chapters/05_ku70_80_nhej}
+	\part{Conclusions}
+	\input{chapters/conclusions}
+	\cleardoublepage
+	\markboth{}{}
+	\appendix
+	\input{backmatter/appendix}
+	\cleardoublepage
+	\markboth{}{}
+	\backmatter
+	\printglossary[type=\acronymtype, title={List of Acronyms}, toctitle={List of Acronyms}]
+	\input{backmatter/publications}
+	\listoffigures
+	\listoftables
+	\printbibliography
+
+\end{document}

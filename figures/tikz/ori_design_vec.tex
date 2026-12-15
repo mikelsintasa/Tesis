@@ -1,0 +1,231 @@
+\documentclass[border=8pt]{standalone}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shadings}
+
+\definecolor{glassFill}{HTML}{DCEBF5}
+\definecolor{glassEdge}{HTML}{4A7C9B}
+\definecolor{donorActive}{HTML}{10B981}
+\definecolor{beamBlue}{HTML}{0EA5E9}
+\definecolor{molStroke}{HTML}{1E293B}
+\definecolor{labelGray}{HTML}{475569}
+\definecolor{tirfGold}{HTML}{D97706}
+
+\tikzset{
+	fluorGlowGreen/.style={
+		draw=donorActive!80!black, line width=0.45pt,
+		shading=radial, inner color=donorActive!40!white, outer color=donorActive
+	},
+	dimArrow/.style={{Stealth[length=3.4pt]}-{Stealth[length=3.4pt]}, line width=0.65pt},
+	thinArrow/.style={-{Stealth[length=3.4pt, width=2.6pt]}, line width=0.65pt}
+}
+
+\begin{document}
+	\begin{tikzpicture}
+		
+		% =====================================================================
+		% PANEL A: Rectangular two-layer DNA origami probe layouts (12, 24, 48, 96)
+		% =====================================================================
+		\node[anchor=west, font=\bfseries\large] at (-1.08, 3.12) {A};
+		
+		\foreach \xoff/\nlab/\sublab in {
+			0.00/12/{(top only)},
+			3.45/24/{(top + bottom)},
+			6.90/48/{(top only)},
+			10.35/96/{(top + bottom)}
+		}{
+			\node[anchor=base, font=\bfseries\normalsize, text=molStroke] at (\xoff + 1.50, 3.12) {\nlab\ probes};
+			\node[anchor=north, font=\scriptsize, text=labelGray] at (\xoff + 1.50, 3.04) {\sublab};
+			
+			% Top view plate (60 nm x 50 nm -> 3.00 x 2.50)
+			\begin{scope}[shift={(\xoff, 0)}]
+				\filldraw[fill=glassFill!78, draw=glassEdge, line width=0.95pt, rounded corners=2.5pt]
+				(0, 0) rectangle (3.00, 2.50);
+				\begin{scope}
+					\clip[rounded corners=2.5pt] (0, 0) rectangle (3.00, 2.50);
+					\foreach \hy in {0.20, 0.40, ..., 2.40}{
+						\draw[glassEdge!16, line width=0.35pt] (0.04, \hy) -- (2.96, \hy);
+					}
+				\end{scope}
+				
+				% Side view bilayer (2 + 2 = 4 nm -> y=-0.96..-0.64, clear gap below top view)
+				\fill[glassFill!92] (0, -0.80) rectangle (3.00, -0.64);
+				\fill[glassFill!52] (0, -0.96) rectangle (3.00, -0.80);
+				\draw[glassEdge!75, line width=0.55pt] (0, -0.80) -- (3.00, -0.80);
+				\draw[glassEdge, line width=0.90pt, rounded corners=1.2pt] (0, -0.96) rectangle (3.00, -0.64);
+			\end{scope}
+		}
+		
+		% --- Probes for 12 (top only) and 24 (top + bottom): centered 4 cols x 3 rows ---
+		\foreach \xoff/\hasbot in {0.00/0, 3.45/1}{
+			\begin{scope}[shift={(\xoff, 0)}]
+				\foreach \col in {0, 1, 2, 3}{
+					\pgfmathsetmacro{\px}{0.675 + \col * 0.55}
+					\pgfmathtruncatemacro{\isodd}{mod(\col, 2)}
+					\pgfmathsetmacro{\yshift}{\isodd * 0.25}
+					\foreach \row in {0, 1, 2}{
+						\pgfmathsetmacro{\py}{0.32 + \row * 0.50 + \yshift}
+						\shade[fluorGlowGreen] (\px, \py) circle[radius=2.9pt];
+					}
+					\draw[molStroke!75, line width=0.55pt] (\px, -0.64) -- (\px, -0.36);
+					\shade[fluorGlowGreen] (\px, -0.34) circle[radius=2.6pt];
+					\ifnum\hasbot=1
+					\draw[molStroke!75, line width=0.55pt] (\px, -0.96) -- (\px, -1.24);
+					\shade[fluorGlowGreen] (\px, -1.26) circle[radius=2.6pt];
+					\fi
+				}
+			\end{scope}
+		}
+		
+		% --- Probes for 48 (top only) and 96 (top + bottom): centered 8 cols x 6 rows ---
+		\foreach \xoff/\hasbot in {6.90/0, 10.35/1}{
+			\begin{scope}[shift={(\xoff, 0)}]
+				\foreach \col in {0, 1, 2, 3, 4, 5, 6, 7}{
+					\pgfmathsetmacro{\px}{0.5375 + \col * 0.275}
+					\pgfmathtruncatemacro{\isodd}{mod(\col, 2)}
+					\pgfmathsetmacro{\yshift}{\isodd * 0.125}
+					\foreach \row in {0, 1, 2, 3, 4, 5}{
+						\pgfmathsetmacro{\py}{0.28 + \row * 0.25 + \yshift}
+						\shade[fluorGlowGreen] (\px, \py) circle[radius=2.1pt];
+					}
+					\draw[molStroke!75, line width=0.50pt] (\px, -0.64) -- (\px, -0.36);
+					\shade[fluorGlowGreen] (\px, -0.34) circle[radius=2.0pt];
+					\ifnum\hasbot=1
+					\draw[molStroke!75, line width=0.50pt] (\px, -0.96) -- (\px, -1.24);
+					\shade[fluorGlowGreen] (\px, -1.26) circle[radius=2.0pt];
+					\fi
+				}
+			\end{scope}
+		}
+		
+		% --- External dimension callouts on 12-probe variant ---
+		% Height: 50 nm
+		\draw[labelGray!65, line width=0.45pt] (-0.06, 0.00) -- (-0.34, 0.00);
+		\draw[labelGray!65, line width=0.45pt] (-0.06, 2.50) -- (-0.34, 2.50);
+		\draw[dimArrow, molStroke] (-0.24, 0.00) -- (-0.24, 2.50);
+		\node[anchor=east, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (-0.30, 1.25) {\qty{50}{\nm}};
+		
+		% Thickness: 4 nm (2+2 bilayer)
+		\draw[labelGray!65, line width=0.45pt] (-0.06, -0.96) -- (-0.34, -0.96);
+		\draw[labelGray!65, line width=0.45pt] (-0.06, -0.64) -- (-0.34, -0.64);
+		\draw[dimArrow, molStroke] (-0.24, -0.96) -- (-0.24, -0.64);
+		\node[anchor=east, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (-0.30, -0.80) {\qty{4}{\nm}};
+		
+		% Width: 60 nm
+		\draw[labelGray!65, line width=0.45pt] (0.00, -1.02) -- (0.00, -1.52);
+		\draw[labelGray!65, line width=0.45pt] (3.00, -1.02) -- (3.00, -1.52);
+		\draw[dimArrow, molStroke] (0.00, -1.44) -- (3.00, -1.44);
+		\node[anchor=north, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (1.50, -1.47) {\qty{60}{\nm}};
+		
+		% Internal spacing 11 nm (horizontal, cols 0..1 above dots)
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (0.675, 1.44) -- (0.675, 1.96);
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (1.225, 1.69) -- (1.225, 1.96);
+		\draw[dimArrow, molStroke] (0.675, 1.88) -- (1.225, 1.88);
+		\node[anchor=south, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (0.95, 1.92) {\qty{11}{\nm}};
+		
+		% Internal spacing 10 nm (vertical, rows 1..2 of col 0, rotated cleanly inside left margin)
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (0.36, 0.82) -- (0.55, 0.82);
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (0.36, 1.32) -- (0.55, 1.32);
+		\draw[dimArrow, molStroke] (0.42, 0.82) -- (0.42, 1.32);
+		\node[anchor=center, rotate=90, font=\scriptsize, text=molStroke, inner sep=1pt] at (0.22, 1.07) {\qty{10}{\nm}};
+		
+		% --- Internal dimension callouts on 48-probe variant (external opposing arrows) ---
+		% Horizontal 5.5 nm between cols 3 (8.2625) and 4 (8.5375)
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (8.2625, 1.75) -- (8.2625, 2.04);
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (8.5375, 1.63) -- (8.5375, 2.04);
+		\draw[molStroke!60, line width=0.5pt] (8.2625, 1.96) -- (8.5375, 1.96);
+		\draw[thinArrow, molStroke] (7.92, 1.96) -- (8.2625, 1.96);
+		\draw[thinArrow, molStroke] (8.88, 1.96) -- (8.5375, 1.96);
+		\node[anchor=south, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (8.40, 2.04) {\qty{5.5}{\nm}};
+		
+		% Vertical 5 nm between rows 4 (1.28) and 5 (1.53) of col 0 (7.4375), label in clear upper-left
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (7.14, 1.28) -- (7.34, 1.28);
+		\draw[labelGray!75, densely dotted, line width=0.5pt] (7.14, 1.53) -- (7.34, 1.53);
+		\draw[molStroke!60, line width=0.5pt] (7.22, 1.28) -- (7.22, 1.53);
+		\draw[thinArrow, molStroke] (7.22, 0.96) -- (7.22, 1.28);
+		\draw[thinArrow, molStroke] (7.22, 1.84) -- (7.22, 1.53);
+		\node[anchor=south, font=\scriptsize, text=molStroke, inner sep=1.5pt] at (7.22, 1.88) {\qty{5}{\nm}};
+		
+		% Horizontal divider separating Panel A and Panel B
+		\draw[labelGray!25, line width=0.65pt] (-1.08, -1.94) -- (13.40, -1.94);
+		
+		% =====================================================================
+		% PANEL B: Modular external handle-hybridization strategy
+		% =====================================================================
+		\node[anchor=west, font=\bfseries\large] at (-1.08, -2.26) {B};
+		\node[anchor=west, font=\bfseries\small, text=molStroke] at (-0.58, -2.26) {Modular external handle--anti-handle hybridization};
+		
+		% --- Left schematic (x = -0.45 .. 4.35) ---
+		\fill[glassFill!85] (-0.45, -4.52) rectangle (3.95, -4.02);
+		\fill[glassFill!45] (-0.45, -4.80) rectangle (3.95, -4.52);
+		\draw[glassEdge!70, line width=0.55pt] (-0.45, -4.52) -- (3.95, -4.52);
+		\draw[glassEdge, line width=0.90pt] (-0.45, -4.80) rectangle (3.95, -4.02);
+		\node[anchor=center, font=\scriptsize, text=glassEdge!95!black] at (1.75, -4.36) {Top layer};
+		\node[anchor=center, font=\scriptsize, text=labelGray] at (1.75, -4.66) {Bottom layer};
+		\node[anchor=north, font=\scriptsize, text=labelGray] at (1.75, -4.85) {24-helix bilayer (\qty{4}{\nm})};
+		
+		% Staple strand -> T spacer -> 16-nt duplex
+		\draw[beamBlue!85!black, line width=1.1pt] (0.20, -4.12) -- (1.18, -4.12) .. controls (1.42, -4.12) and (1.48, -3.98) .. (1.48, -3.76);
+		\filldraw[fill=tirfGold!28, draw=tirfGold!90!black, line width=0.75pt] (1.48, -3.66) circle[radius=4.4pt];
+		\node[anchor=center, font=\tiny\bfseries, text=tirfGold!85!black] at (1.48, -3.66) {T};
+		\draw[thinArrow, tirfGold!90!black] (0.82, -3.66) -- (1.29, -3.66);
+		\node[anchor=east, align=right, font=\scriptsize, text=tirfGold!90!black, inner sep=1.5pt] at (0.78, -3.66) {Unpaired \texttt{T}\\spacer};
+		
+		% 16-nt hybridized stem (y = -3.57 .. -2.90)
+		\draw[beamBlue!85!black, line width=1.15pt] (1.48, -3.57) -- (1.48, -2.90);
+		\draw[donorActive!85!black, line width=1.15pt] (1.68, -3.57) -- (1.68, -2.90);
+		\foreach \hy in {-3.50, -3.39, -3.28, -3.17, -3.06, -2.95}{
+			\draw[labelGray!70, line width=0.55pt] (1.48, \hy) -- (1.68, \hy);
+		}
+		\fill[donorActive!22] (1.68, -2.76) circle[radius=7.2pt];
+		\shade[fluorGlowGreen] (1.68, -2.76) circle[radius=4.0pt];
+		\node[anchor=west, font=\scriptsize\bfseries, text=donorActive!80!black] at (1.94, -2.76) {Atto~488 ($5'$)};
+		\node[anchor=west, align=left, font=\scriptsize, text=molStroke] at (1.94, -3.30) {$16$-nt duplex\\[-1pt](overhang +\\[-1pt]anti-handle)};
+		
+		% Vertical subtle separator inside Panel B
+		\draw[labelGray!20, line width=0.55pt] (4.55, -2.62) -- (4.55, -4.96);
+		
+		% --- Right exact base-pairing diagram ---
+		\begin{scope}[shift={(6.05, -3.76)}]
+			% Continuous staple backbone drawn beneath unpaired T badge
+			\draw[beamBlue!85!black, line width=1.05pt] (-0.10, 0.28) -- (0.94, 0.28);
+			\node[anchor=east, font=\scriptsize, text=beamBlue!85!black] at (-0.14, 0.28) {Staple ($5'$)};
+			
+			% Unpaired T badge
+			\filldraw[fill=tirfGold!28, draw=tirfGold!90!black, line width=0.75pt] (0.56, 0.28) circle[radius=5.0pt];
+			\node[anchor=center, font=\scriptsize\bfseries, text=tirfGold!85!black] at (0.56, 0.28) {T};
+			
+			% 16 base pairs at fixed 0.32 cm pitch -> bx from 1.14 to 5.94
+			\foreach \idx/\topb/\botb in {
+				0/A/T, 1/T/A, 2/C/G, 3/G/C, 4/C/G, 5/C/G, 6/T/A, 7/A/T,
+				8/T/A, 9/G/C, 10/G/C, 11/A/T, 12/T/A, 13/C/G, 14/T/A, 15/T/A
+			}{
+				\pgfmathsetmacro{\bx}{1.14 + \idx * 0.32}
+				\node[anchor=center, font=\ttfamily\small\bfseries, text=beamBlue!85!black] at (\bx, 0.28) {\topb};
+				\draw[labelGray!75, line width=0.55pt] (\bx, 0.10) -- (\bx, -0.10);
+				\node[anchor=center, font=\ttfamily\small\bfseries, text=donorActive!80!black] at (\bx, -0.28) {\botb};
+			}
+			
+			% 3' and 5' termini
+			\node[anchor=west, font=\scriptsize, text=beamBlue!85!black] at (6.12, 0.28) {$3'$};
+			\node[anchor=east, font=\scriptsize, text=donorActive!80!black] at (0.94, -0.28) {$3'$};
+			\node[anchor=west, font=\scriptsize, text=donorActive!80!black] at (6.12, -0.28) {$5'$};
+			
+			% Atto 488 fluorophore linked to 5' of anti-handle
+			\draw[donorActive!80!black, line width=0.95pt] (6.48, -0.28) -- (6.72, -0.28);
+			\fill[donorActive!22] (6.86, -0.28) circle[radius=7.2pt];
+			\shade[fluorGlowGreen] (6.86, -0.28) circle[radius=4.0pt];
+			\node[anchor=north, font=\scriptsize\bfseries, text=donorActive!80!black] at (6.86, -0.50) {Atto~488};
+			
+			% Strand annotations above & below brackets
+			\draw[beamBlue!70, line width=0.6pt] (1.04, 0.54) -- (1.04, 0.62) -- (6.04, 0.62) -- (6.04, 0.54);
+			\node[anchor=south, font=\scriptsize, text=beamBlue!85!black] at (3.54, 0.64) {$16$-nt universal overhang};
+			
+			\draw[donorActive!75!black, line width=0.6pt] (1.04, -0.54) -- (1.04, -0.62) -- (6.04, -0.62) -- (6.04, -0.54);
+			\node[anchor=north, font=\scriptsize, text=donorActive!80!black] at (3.54, -0.64) {Universal fluorophore-conjugated anti-handle};
+		\end{scope}
+		
+	\end{tikzpicture}
+\end{document}

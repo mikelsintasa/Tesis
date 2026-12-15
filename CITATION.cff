@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "Please cite the official version of record archived at Biblos-e Archivo (Universidad Autónoma de Madrid)."
+title: "Correlative AFM-TIRF microscopy for the study of biological macromolecules (Post-defense revised edition)"
+authors:
+  - family-names: "Marin-Baquero"
+    given-names: "Mikel"
+    orcid: "https://orcid.org/0000-0003-3161-1122"
+    affiliation: "Centro Nacional de Biotecnología (CNB-CSIC) / Universidad Autónoma de Madrid"
+date-released: 2024-09-17
+license: CC-BY-NC-ND-4.0
+repository-code: "https://github.com/mikelsintasa/Tesis"
+identifiers:
+  - type: url
+    value: "http://hdl.handle.net/10486/716296"
+    description: "Official version of record archived at Biblos-e Archivo (Universidad Autónoma de Madrid)"
+keywords:
+  - atomic force microscopy
+  - total internal reflection fluorescence microscopy
+  - correlative microscopy
+  - single-molecule biophysics
+  - DNA origami
+  - Ku70/80
+  - non-homologous end joining
+  - APLF
+  - NIHCOLE
+preferred-citation:
+  type: thesis
+  thesis-type: "PhD thesis"
+  title: "Correlative AFM-TIRF microscopy for the study of biological macromolecules"
+  authors:
+    - family-names: "Marin-Baquero"
+      given-names: "Mikel"
+      orcid: "https://orcid.org/0000-0003-3161-1122"
+      affiliation: "Centro Nacional de Biotecnología (CNB-CSIC) / Universidad Autónoma de Madrid"
+  institution:
+    name: "Universidad Autónoma de Madrid"
+  year: 2024
+  month: 9
+  url: "http://hdl.handle.net/10486/716296"
